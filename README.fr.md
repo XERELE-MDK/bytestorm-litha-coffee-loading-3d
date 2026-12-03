@@ -16,7 +16,7 @@ Réalisé pour la Nuit de l'Info 2026, défi Litha Espresso Chartres.
 - Animations réduites respectées : pas de mouvement de caméra, vapeur figée, pas de gouttes
 - Les modèles sont des créations originales générées par des scripts Blender de ce dépôt : aucun fichier téléchargé
 
-Pour aller plus loin : [mode d'emploi et guide des choix](https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/GUIDE.fr.md) · [dossier du défi](https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/CHALLENGE.fr.md)
+**[Démo 3D en ligne](https://xerele-mdk.github.io/bytestorm-litha-coffee-loading-3d/)** · Pour aller plus loin : [mode d'emploi et guide des choix](https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/GUIDE.fr.md) · [dossier du défi](https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/CHALLENGE.fr.md)
 
 ## Installation
 
