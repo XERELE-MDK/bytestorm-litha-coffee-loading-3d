@@ -1,0 +1,7 @@
+*.blend1
+demo-dist
+dist
+node_modules
+publish
+renders/frames
+renders/*.png

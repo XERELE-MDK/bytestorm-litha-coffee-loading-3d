@@ -1,0 +1,66 @@
+{
+  "name": "litha-coffee-loading-3d",
+  "version": "1.0.0",
+  "description": "Real-time 3D version of litha-coffee-loading: a modern Litha Espresso machine, modelled in Blender, fills a double-wall glass in WebGL (three.js). Falls back to the 2D SVG loader when WebGL is not available.",
+  "type": "module",
+  "module": "./dist/litha-coffee-loading-3d.js",
+  "main": "./dist/litha-coffee-loading-3d.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/litha-coffee-loading-3d.js"
+    },
+    "./litha-machine.glb": "./assets/litha-machine.glb"
+  },
+  "files": [
+    "dist",
+    "assets/litha-machine.glb",
+    "README.md",
+    "README.fr.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "dev": "vite demo",
+    "build": "vite build && cp src/index.d.ts dist/index.d.ts",
+    "build:demo": "vite build demo --config vite.demo.config.js",
+    "test": "vitest run",
+    "model": "blender -b --python blender/build_scene.py",
+    "render": "blender -b blender/litha-machine.blend --python blender/render.py -- still renders/hero.png 128 100",
+    "check": "npm test && npm run build"
+  },
+  "keywords": [
+    "loader",
+    "loading",
+    "3d",
+    "webgl",
+    "three",
+    "blender",
+    "coffee",
+    "espresso",
+    "accessible",
+    "nuit-de-l-info"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "litha-coffee-loading": "~1.3.0"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "three": "^0.187.0"
+  },
+  "peerDependencies": {
+    "three": ">=0.160.0"
+  },
+  "homepage": "https://github.com/XERELE-MDK/litha-coffee-loading-3d#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XERELE-MDK/litha-coffee-loading-3d.git"
+  },
+  "bugs": {
+    "url": "https://github.com/XERELE-MDK/litha-coffee-loading-3d/issues"
+  }
+}
