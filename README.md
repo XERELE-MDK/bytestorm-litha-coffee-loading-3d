@@ -1,4 +1,4 @@
-# litha-coffee-loading-3d
+# ByteStorm · litha-coffee-loading-3d
 
 *English · [Français](README.fr.md)*
 
@@ -18,7 +18,7 @@ Built for the Nuit de l'Info 2026, Litha Espresso Chartres challenge.
 ## Install
 
 ```bash
-npm install litha-coffee-loading-3d three
+npm install bytestorm-litha-coffee-loading-3d three
 ```
 
 `three` is a peer of your app's bundle; [litha-coffee-loading](https://www.npmjs.com/package/litha-coffee-loading) (2D) is installed with it.
@@ -26,7 +26,7 @@ npm install litha-coffee-loading-3d three
 ## Use
 
 ```js
-import { CoffeeLoader3D } from 'litha-coffee-loading-3d'
+import { CoffeeLoader3D } from 'bytestorm-litha-coffee-loading-3d'
 
 const loader = new CoffeeLoader3D({ drink: 'cappuccino' })
 loader.start()           // indeterminate
@@ -40,7 +40,7 @@ Every option, method and event of [the 2D loader](https://github.com/XERELE-MDK/
 
 | Option | Default | Description |
 |---|---|---|
-| `modelUrl` | the bundled `litha-machine.glb` | Where to load the glTF model from (for example a URL your bundler emits: `new URL('litha-coffee-loading-3d/litha-machine.glb', import.meta.url)`) |
+| `modelUrl` | the bundled `litha-machine.glb` | Where to load the glTF model from (for example a URL your bundler emits: `new URL('bytestorm-litha-coffee-loading-3d/litha-machine.glb', import.meta.url)`) |
 | `render3d` | `true` | `false` keeps the 2D machine |
 
 `loader.is3D` tells whether the 3D scene is currently shown. `webglSupported()` is exported too.

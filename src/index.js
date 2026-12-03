@@ -99,7 +99,7 @@ export class CoffeeLoader3D extends CoffeeLoader {
     } catch (err) {
       three?.dispose()
       this._fallback = true
-      console.warn('[litha-coffee-loading-3d] 3D unavailable, staying in 2D.', err)
+      console.warn('[bytestorm-litha-coffee-loading-3d] 3D unavailable, staying in 2D.', err)
     } finally {
       this._pending3D = false
     }

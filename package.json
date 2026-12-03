@@ -1,15 +1,15 @@
 {
-  "name": "litha-coffee-loading-3d",
+  "name": "bytestorm-litha-coffee-loading-3d",
   "version": "1.0.0",
-  "description": "Real-time 3D version of litha-coffee-loading: a modern Litha Espresso machine, modelled in Blender, fills a double-wall glass in WebGL (three.js). Falls back to the 2D SVG loader when WebGL is not available.",
+  "description": "ByteStorm · Real-time 3D version of litha-coffee-loading: a modern Litha Espresso machine, modelled in Blender, fills a double-wall glass in WebGL (three.js). Falls back to the 2D SVG loader when WebGL is not available.",
   "type": "module",
-  "module": "./dist/litha-coffee-loading-3d.js",
-  "main": "./dist/litha-coffee-loading-3d.js",
+  "module": "./dist/bytestorm-litha-coffee-loading-3d.js",
+  "main": "./dist/bytestorm-litha-coffee-loading-3d.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/litha-coffee-loading-3d.js"
+      "import": "./dist/bytestorm-litha-coffee-loading-3d.js"
     },
     "./litha-machine.glb": "./assets/litha-machine.glb"
   },
@@ -28,19 +28,27 @@
     "test": "vitest run",
     "model": "blender -b --python blender/build_scene.py",
     "render": "blender -b blender/litha-machine.blend --python blender/render.py -- still renders/hero.png 128 100",
-    "check": "npm test && npm run build"
+    "check": "npm test && npm run build",
+    "stage": "npm run check && node scripts/stage.js"
   },
   "keywords": [
-    "loader",
-    "loading",
     "3d",
-    "webgl",
-    "three",
+    "accessible",
     "blender",
+    "bytestorm",
     "coffee",
     "espresso",
-    "accessible",
-    "nuit-de-l-info"
+    "gltf",
+    "litha",
+    "litha-espresso",
+    "loader",
+    "loading",
+    "loading-screen",
+    "nuit-de-l-info",
+    "three",
+    "three.js",
+    "web-component",
+    "webgl"
   ],
   "license": "MIT",
   "dependencies": {
@@ -55,12 +63,12 @@
   "peerDependencies": {
     "three": ">=0.160.0"
   },
-  "homepage": "https://github.com/XERELE-MDK/litha-coffee-loading-3d#readme",
+  "homepage": "https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/XERELE-MDK/litha-coffee-loading-3d.git"
+    "url": "git+https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d.git"
   },
   "bugs": {
-    "url": "https://github.com/XERELE-MDK/litha-coffee-loading-3d/issues"
+    "url": "https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d/issues"
   }
 }
