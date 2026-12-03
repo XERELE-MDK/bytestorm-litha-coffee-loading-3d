@@ -1,8 +1,11 @@
 import { CoffeeLoader, CoffeeLoaderOptions } from 'litha-coffee-loading'
 
 export interface CoffeeLoader3DOptions extends CoffeeLoaderOptions {
-  /** URL of the glTF model. Default: the litha-machine.glb shipped with the package (resolved next to the module). */
-  modelUrl?: string | URL
+  /**
+   * Folder holding machines/<machine>.glb and cups/<cup>.glb. Default: the package's own assets/ folder.
+   * Set it when your bundler or CDN serves the models elsewhere.
+   */
+  assetsUrl?: string | URL
   /** false keeps the 2D SVG loader. Default true. */
   render3d?: boolean
 }
@@ -16,5 +19,7 @@ export declare class CoffeeLoader3D extends CoffeeLoader {
 }
 
 export declare function webglSupported(): boolean
+export declare const MACHINES_3D: Array<'modern' | 'silver'>
+export declare const CUPS_3D: Array<'glass' | 'ribbed' | 'mug' | 'cup' | 'latte'>
 export { CoffeeLoader } from 'litha-coffee-loading'
 export default CoffeeLoader3D

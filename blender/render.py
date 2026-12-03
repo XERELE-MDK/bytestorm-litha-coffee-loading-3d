@@ -92,26 +92,41 @@ else:
     liquid = bpy.data.objects['CoffeeLiquid']
     crema = bpy.data.objects['CoffeeCrema']
     streams = [bpy.data.objects['Stream0'], bpy.data.objects['Stream1']]
-    base_h = liquid.dimensions.z
-    bottom = liquid.location.z - base_h / 2
-    spout_top = streams[0].location.z + streams[0].dimensions.z / 2
+    # Base sizes at scale 1, measured once (scaling from the current, already scaled size compounds every frame).
+    liquid_base_h = liquid.dimensions.z / liquid.scale.z
+    stream_base = streams[0].dimensions.z / streams[0].scale.z
+    bottom = liquid.location.z - liquid.dimensions.z / 2
+    spout_z = streams[0].location.z + streams[0].dimensions.z / 2
+    # The screen shows a moving bar only: the "58 %" text of the still image would stay frozen.
+    for name in ('ScreenText',):
+        if name in bpy.data.objects:
+            bpy.data.objects[name].hide_render = True
+    bar = bpy.data.objects.get('ScreenBar')
+    bar_left = bar.location.x - bar.dimensions.x / 2 if bar else 0
+    bar_full = 0.05
     frames = 96
     scene.frame_start, scene.frame_end = 1, frames
     for f in range(1, frames + 1):
-        t = min(1.0, (f - 1) / (frames - 16)) * 0.9 / 0.72  # 0.72 is the level modelled in build_scene.py
-        h = max(1e-4, base_h * t)
-        liquid.scale.z = h / base_h
+        level = min(1.0, (f - 1) / (frames - 16)) * 0.9
+        h = max(1e-4, liquid_base_h / 0.58 * level)  # 0.58 is the level modelled in build_scene.py
+        liquid.scale.z = h / liquid_base_h
         liquid.location.z = bottom + h / 2
         crema.location.z = bottom + h - 0.002
+        length = max(1e-4, spout_z - (bottom + h))
         for s in streams:
-            length = max(1e-4, spout_top - (bottom + h))
-            s.scale.z = length / s.dimensions.z * s.scale.z if s.dimensions.z else 1
-            s.location.z = spout_top - length / 2
+            s.scale.z = length / stream_base
+            s.location.z = spout_z - length / 2
             s.hide_render = f > frames - 12
+            s.keyframe_insert('hide_render', frame=f)
+        if bar:
+            w = max(1e-4, bar_full * min(1.0, level / 0.9))
+            bar.scale.x = w / (bar.dimensions.x / bar.scale.x)
+            bar.location.x = bar_left + w / 2
+            bar.keyframe_insert('location', frame=f)
+            bar.keyframe_insert('scale', frame=f)
         for o in (liquid, crema, *streams):
             o.keyframe_insert('location', frame=f)
             o.keyframe_insert('scale', frame=f)
-            o.keyframe_insert('hide_render', frame=f)
     scene.render.image_settings.file_format = 'PNG'
     scene.render.filepath = os.path.join(os.path.abspath(out), 'f_')
     bpy.ops.render.render(animation=True)

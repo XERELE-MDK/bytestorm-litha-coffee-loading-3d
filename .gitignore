@@ -5,3 +5,6 @@ node_modules
 publish
 renders/frames
 renders/*.png
+blender/*.glb
+renders/combos/
+__pycache__

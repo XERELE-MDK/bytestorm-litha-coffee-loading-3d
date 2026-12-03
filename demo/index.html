@@ -24,6 +24,22 @@
       <section class="card" aria-labelledby="try">
         <h2 id="try">Essayer</h2>
         <form id="options" class="options">
+          <label>Machine
+            <select name="machine">
+              <option value="silver">Argentée (3D)</option>
+              <option value="modern">Moderne anthracite (3D)</option>
+              <option value="classic">Classique verte (2D uniquement)</option>
+            </select>
+          </label>
+          <label>Récipient
+            <select name="cup">
+              <option value="mug">Mug</option>
+              <option value="glass">Verre double paroi</option>
+              <option value="ribbed">Verre strié</option>
+              <option value="cup">Tasse et soucoupe</option>
+              <option value="latte">Tasse latte</option>
+            </select>
+          </label>
           <label>Boisson
             <select name="drink">
               <option value="espresso">Espresso</option>
@@ -54,7 +70,7 @@ const loader = new CoffeeLoader3D({ drink: 'cappuccino' })
 loader.start()
 loader.setProgress(42)
 await loader.done()</code></pre>
-        <p>Sans WebGL, ou si le modèle ne se charge pas, la version 2D (SVG, environ 12 Ko) prend le relais automatiquement.</p>
+        <p>Sans WebGL, ou si le modèle ne se charge pas, la version 2D (SVG, environ 16 Ko) prend le relais automatiquement.</p>
       </section>
     </main>
     <footer><p>Modèle 3D créé dans Blender pour la Nuit de l'Info 2026. Licence MIT.</p></footer>

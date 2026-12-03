@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { CoffeeLoader3D, webglSupported } from '../src/index.js'
+import { CoffeeLoader3D, CUPS_3D, MACHINES_3D, webglSupported } from '../src/index.js'
 import { DRINK_LAYERS, layerHeights } from '../src/scene3d.js'
 
 const loaders = []
@@ -17,30 +17,43 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('Blender model (assets/litha-machine.glb)', () => {
-  const buf = readFileSync(join(process.cwd(), 'assets', 'litha-machine.glb'))
-  const jsonLength = buf.readUInt32LE(12)
-  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLength).toString('utf8'))
-  const names = gltf.nodes.map((n) => n.name)
+const readGlb = (...parts) => {
+  const buf = readFileSync(join(process.cwd(), 'assets', ...parts))
+  const json = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'))
+  return { buf, json, names: json.nodes.map((n) => n.name) }
+}
 
-  it('is a binary glTF 2.0 file', () => {
-    expect(buf.subarray(0, 4).toString('ascii')).toBe('glTF')
-    expect(buf.readUInt32LE(4)).toBe(2)
-  })
-  it('contains the anchors the web scene needs, with their sizes', () => {
-    for (const a of ['AnchorLiquid', 'AnchorSpout0', 'AnchorSpout1', 'AnchorScreen']) expect(names).toContain(a)
-    const liquid = gltf.nodes.find((n) => n.name === 'AnchorLiquid')
-    expect(liquid.extras.radius).toBeGreaterThan(0.02)
-    expect(liquid.extras.height).toBeGreaterThan(0.05)
-  })
-  it('has the machine parts and a Glass material, but no render-only drink', () => {
-    for (const part of ['BodyTop', 'Panel', 'Spout', 'Tray', 'GlassOuter', 'GlassInner']) expect(names).toContain(part)
-    expect(gltf.materials.map((m) => m.name)).toContain('Glass')
-    expect(names).not.toContain('CoffeeLiquid')
-    expect(names).not.toContain('Floor')
-  })
-  it('stays light enough for the web', () => {
-    expect(buf.length).toBeLessThan(400 * 1024)
+describe('Blender models: machines (assets/machines/*.glb)', () => {
+  for (const machine of MACHINES_3D) {
+    it(`${machine} is a light glTF 2.0 file with the anchors the web scene needs`, () => {
+      const { buf, json, names } = readGlb('machines', `${machine}.glb`)
+      expect(buf.subarray(0, 4).toString('ascii')).toBe('glTF')
+      expect(buf.readUInt32LE(4)).toBe(2)
+      for (const a of ['AnchorCup', 'AnchorSpout0', 'AnchorSpout1', 'AnchorScreen']) expect(names).toContain(a)
+      expect(json.nodes.find((n) => n.name === 'AnchorScreen').extras.width).toBeGreaterThan(0.05)
+      expect(names).not.toContain('CoffeeLiquid')
+      expect(buf.length).toBeLessThan(300 * 1024)
+    })
+  }
+})
+
+describe('Blender models: containers (assets/cups/*.glb)', () => {
+  for (const cup of CUPS_3D) {
+    it(`${cup} describes its inside for the drink`, () => {
+      const { buf, json, names } = readGlb('cups', `${cup}.glb`)
+      expect(buf.subarray(0, 4).toString('ascii')).toBe('glTF')
+      expect(names).toContain('AnchorLiquid')
+      const { radiusBottom, radiusTop, height, opaque } = json.nodes.find((n) => n.name === 'AnchorLiquid').extras
+      expect(radiusBottom).toBeGreaterThan(0.015)
+      expect(radiusTop).toBeGreaterThanOrEqual(radiusBottom)
+      expect(height).toBeGreaterThan(0.03)
+      expect(opaque).toBe(cup === 'mug' || cup === 'cup' || cup === 'latte')
+      expect(buf.length).toBeLessThan(200 * 1024)
+    })
+  }
+  it('glasses use the Glass material, porcelain the Porcelain material', () => {
+    expect(readGlb('cups', 'glass.glb').json.materials.map((m) => m.name)).toContain('Glass')
+    expect(readGlb('cups', 'mug.glb').json.materials.map((m) => m.name)).toContain('Porcelain')
   })
 })
 
@@ -78,6 +91,21 @@ describe('CoffeeLoader3D without WebGL (jsdom)', () => {
     const l = make({ scene: 'closeup' })
     l.start()
     expect(root(l).querySelector('.lcl-closeup')).not.toBeNull()
+  })
+
+  it('keeps the chosen machine and cup in the 2D fallback', () => {
+    const l = make({ machine: 'silver', cup: 'mug' })
+    l.start()
+    const svg = root(l).querySelector('svg')
+    expect(svg.dataset.machine).toBe('silver')
+    expect(svg.dataset.cup).toBe('mug')
+  })
+
+  it('treats the 2D-only classic machine as 2D', () => {
+    const l = make({ machine: 'classic' })
+    l.start()
+    expect(l._wants3D()).toBe(false)
+    expect(root(l).querySelector('[data-needle]')).not.toBeNull()
   })
 
   it('can be told not to use 3D', () => {

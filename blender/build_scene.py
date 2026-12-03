@@ -303,7 +303,7 @@ for o in RENDER.objects:
     o.hide_set(True)
     o.hide_viewport = True
 bpy.ops.export_scene.gltf(
-    filepath=os.path.join(ROOT, 'assets', 'litha-machine.glb'),
+    filepath=os.path.join(ROOT, 'blender', 'litha-machine-legacy.glb'),
     export_format='GLB',
     use_visible=True,
     export_apply=True,

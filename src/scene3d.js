@@ -61,9 +61,9 @@ function stripesTexture() {
 
 /**
  * Creates the 3D scene inside `container`. Returns a controller; `ready` rejects if the model can't load.
- * Options: modelUrl, drink, reducedMotion (() => boolean).
+ * Options: machineUrl, cupUrl (glTF models), drink, reducedMotion (() => boolean).
  */
-export function createScene(container, { modelUrl, drink = 'espresso', reducedMotion = () => false } = {}) {
+export function createScene(container, { machineUrl, cupUrl, drink = 'espresso', reducedMotion = () => false } = {}) {
   const canvas = document.createElement('canvas')
   canvas.className = 'lcl-3d'
   canvas.setAttribute('aria-hidden', 'true')
@@ -142,96 +142,112 @@ export function createScene(container, { modelUrl, drink = 'espresso', reducedMo
     texture.needsUpdate = true
   }
 
+  // Prepares a loaded model: shadows, see-through glass, collects the anchors.
+  function prepare(root) {
+    root.traverse((o) => {
+      if (o.name.startsWith('Anchor')) anchors[o.name] = o
+      if (!o.isMesh) return
+      o.castShadow = true
+      o.receiveShadow = true
+      const name = o.material?.name ?? ''
+      if (name === 'Glass') {
+        o.material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.2, depthWrite: false })
+        o.castShadow = false
+        o.renderOrder = 2
+      }
+      if (name === 'Screen') o.visible = false // replaced by a canvas texture below
+    })
+    scene.add(root)
+  }
+
   const loader = new GLTFLoader()
-  const ready = new Promise((resolve, reject) => {
-    loader.load(
-      modelUrl,
-      (gltf) => {
-        const root = gltf.scene
-        root.traverse((o) => {
-          if (o.name.startsWith('Anchor')) anchors[o.name] = o
-          if (!o.isMesh) return
-          o.castShadow = true
-          o.receiveShadow = true
-          const name = o.material?.name ?? ''
-          if (name === 'Glass') {
-            o.material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.2, depthWrite: false })
-            o.castShadow = false
-            o.renderOrder = 2
-          }
-          if (name === 'Screen') o.visible = false // replaced by a canvas texture below
-        })
-        scene.add(root)
-        root.updateMatrixWorld(true)
-        const sa = anchors.AnchorScreen
-        if (sa) {
-          const c = document.createElement('canvas')
-          c.width = 256
-          c.height = 176
-          const texture = new THREE.CanvasTexture(c)
-          texture.colorSpace = THREE.SRGBColorSpace
-          const plane = new THREE.Mesh(
-            new THREE.PlaneGeometry(sa.userData.width ?? 0.072, sa.userData.height ?? 0.05),
-            new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
-          )
-          plane.position.copy(sa.getWorldPosition(new THREE.Vector3()))
-          scene.add(plane)
-          screen = { ctx: c.getContext('2d'), texture }
-        }
-        const la = anchors.AnchorLiquid
-        state.liquid = {
-          base: la.getWorldPosition(new THREE.Vector3()),
-          radius: la.userData.radius ?? 0.0285,
-          height: la.userData.height ?? 0.076,
-        }
-        // Streams: thin flowing cylinders from each nozzle; drops for the end of the pour.
-        for (const name of ['AnchorSpout0', 'AnchorSpout1']) {
-          const a = anchors[name]
-          if (!a) continue
-          const mat = new THREE.MeshStandardMaterial({ color: COLORS.stream, roughness: 0.2, emissive: 0x3a1a05, map: stripes.clone() })
-          mat.map.repeat.set(1, 3)
-          mat.map.needsUpdate = true
-          const s = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0013, 1, 12, 1, true), mat)
-          s.userData.top = a.getWorldPosition(new THREE.Vector3())
-          groups.streams.add(s)
-          const d = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 12, 8), new THREE.MeshStandardMaterial({ color: COLORS.stream, roughness: 0.2 }))
-          d.userData.top = s.userData.top
-          d.visible = false
-          groups.drops.add(d)
-        }
-        // Steam: soft sprites rising from the glass.
-        for (let i = 0; i < 22; i++) {
-          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xeef3f0, transparent: true, opacity: 0, depthWrite: false }))
-          sp.userData.seed = Math.random()
-          groups.steam.add(sp)
-        }
-        spill = new THREE.Mesh(new THREE.CircleGeometry(0.06, 40), new THREE.MeshPhysicalMaterial({ color: COLORS.coffee, roughness: 0.05, clearcoat: 1 }))
-        spill.rotation.x = -Math.PI / 2
-        spill.scale.set(1.3, 0.7, 1)
-        spill.position.set(state.liquid.base.x, state.liquid.base.y - 0.008, state.liquid.base.z)
-        spill.visible = false
-        scene.add(spill)
-        buildDrink()
-        resolve()
-      },
-      undefined,
-      reject,
-    )
+  const ready = Promise.all([loader.loadAsync(machineUrl), loader.loadAsync(cupUrl)]).then(([machineGltf, cupGltf]) => {
+    prepare(machineGltf.scene)
+    machineGltf.scene.updateMatrixWorld(true)
+    // The cup stands on the machine's grate, under the nozzles.
+    const cupAnchor = anchors.AnchorCup
+    if (cupAnchor) cupGltf.scene.position.copy(cupAnchor.getWorldPosition(new THREE.Vector3()))
+    prepare(cupGltf.scene)
+    cupGltf.scene.updateMatrixWorld(true)
+
+    const sa = anchors.AnchorScreen
+    if (sa) {
+      const c = document.createElement('canvas')
+      c.width = 256
+      c.height = 176
+      const texture = new THREE.CanvasTexture(c)
+      texture.colorSpace = THREE.SRGBColorSpace
+      const plane = new THREE.Mesh(
+        new THREE.PlaneGeometry(sa.userData.width ?? 0.072, sa.userData.height ?? 0.05),
+        new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
+      )
+      plane.position.copy(sa.getWorldPosition(new THREE.Vector3()))
+      scene.add(plane)
+      screen = { ctx: c.getContext('2d'), texture }
+    }
+    const la = anchors.AnchorLiquid
+    const d = la.userData
+    state.liquid = {
+      base: la.getWorldPosition(new THREE.Vector3()),
+      radiusBottom: d.radiusBottom ?? d.radius ?? 0.0285,
+      radiusTop: d.radiusTop ?? d.radius ?? 0.0285,
+      height: d.height ?? 0.074,
+      opaque: !!d.opaque,
+    }
+    for (const name of ['AnchorSpout0', 'AnchorSpout1']) {
+      const a = anchors[name]
+      if (!a) continue
+      const mat = new THREE.MeshStandardMaterial({ color: COLORS.stream, roughness: 0.2, emissive: 0x3a1a05, map: stripes.clone() })
+      mat.map.repeat.set(1, 3)
+      mat.map.needsUpdate = true
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0013, 1, 12, 1, true), mat)
+      s.userData.top = a.getWorldPosition(new THREE.Vector3())
+      groups.streams.add(s)
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 12, 8), new THREE.MeshStandardMaterial({ color: COLORS.stream, roughness: 0.2 }))
+      drop.userData.top = s.userData.top
+      drop.visible = false
+      groups.drops.add(drop)
+    }
+    for (let i = 0; i < 22; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xeef3f0, transparent: true, opacity: 0, depthWrite: false }))
+      sp.userData.seed = Math.random()
+      groups.steam.add(sp)
+    }
+    spill = new THREE.Mesh(new THREE.CircleGeometry(0.06, 40), new THREE.MeshPhysicalMaterial({ color: COLORS.coffee, roughness: 0.05, clearcoat: 1 }))
+    spill.rotation.x = -Math.PI / 2
+    spill.scale.set(1.3, 0.7, 1)
+    spill.position.set(state.liquid.base.x, (cupAnchor ? cupAnchor.getWorldPosition(new THREE.Vector3()).y : state.liquid.base.y) + 0.001, state.liquid.base.z)
+    spill.visible = false
+    scene.add(spill)
+    buildDrink()
   })
+
+  // The drink is made of frustum layers that follow the shape of the container (straight or tapered).
+  const radiusAt = (z) => {
+    const { radiusBottom, radiusTop, height } = state.liquid
+    return radiusBottom + (radiusTop - radiusBottom) * (z / height) - 0.0008
+  }
 
   function updateDrink(level) {
     if (!state.liquid) return 0
-    const { base, radius, height } = state.liquid
+    const { base, height } = state.liquid
     const heights = layerHeights(DRINK_LAYERS[state.drink], level, height)
-    let y = base.y
+    let z = 0
     state.layers.forEach((l, i) => {
       const h = heights[i]
       l.mesh.visible = h > 0.0003
-      l.mesh.scale.set(radius - 0.0008, Math.max(h, 0.0001), radius - 0.0008)
-      l.mesh.position.set(base.x, y + h / 2, base.z)
-      y += h
+      if (l.mesh.visible) {
+        const key = `${z.toFixed(4)}:${h.toFixed(4)}`
+        if (l.mesh.userData.key !== key) {
+          l.mesh.geometry.dispose()
+          l.mesh.geometry = new THREE.CylinderGeometry(radiusAt(z + h), radiusAt(z), h, 40)
+          l.mesh.userData.key = key
+        }
+        l.mesh.position.set(base.x, base.y + z + h / 2, base.z)
+      }
+      z += h
     })
-    return y
+    return base.y + z
   }
 
   function frame(dt) {

@@ -1,6 +1,5 @@
 import { CoffeeLoader3D } from '../src/index.js'
 
-const modelUrl = new URL('../assets/litha-machine.glb', import.meta.url).href
 const form = document.getElementById('options')
 const log = document.getElementById('log')
 const say = (t) => (log.textContent = t)
@@ -9,7 +8,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const options = () => {
   const d = new FormData(form)
   return {
-    modelUrl,
+    assetsUrl: new URL(import.meta.env.BASE_URL, location.href).href,
+    machine: d.get('machine'),
+    cup: d.get('cup'),
     drink: d.get('drink'),
     locale: d.get('locale'),
     reducedMotion: d.has('reducedMotion') ? true : 'auto',
@@ -50,7 +51,7 @@ document.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('clic
 const params = new URLSearchParams(location.search)
 if (params.has('shot')) {
   loader.destroy()
-  loader = new CoffeeLoader3D({ ...options(), drink: params.get('drink') ?? 'espresso', autoClose: false })
+  loader = new CoffeeLoader3D({ ...options(), drink: params.get('drink') ?? 'espresso', machine: params.get('machine') ?? 'modern', cup: params.get('cup') ?? 'glass', autoClose: false })
   loader.start({ progress: Number(params.get('shot')) || 60 })
   if (params.get('state') === 'ready') loader.done()
   if (params.get('state') === 'error') loader.fail()

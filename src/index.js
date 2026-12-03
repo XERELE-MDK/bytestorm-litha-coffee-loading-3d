@@ -1,9 +1,13 @@
 import { CoffeeLoader } from 'litha-coffee-loading'
 import { webglSupported } from './webgl.js'
 
-// Built at runtime (not a string literal) so bundlers don't inline the 270 KB model into the JavaScript:
-// it stays a separate file, fetched only when the loader first opens.
-const defaultModelUrl = () => new URL(['..', 'assets', 'litha-machine.glb'].join('/'), import.meta.url).href
+// The models ship in the package's assets/ folder. The URL is built at runtime (not a string literal)
+// so bundlers don't inline the models into the JavaScript: they are fetched only when a loader first opens.
+const defaultAssetsUrl = () => new URL(['..', 'assets', ''].join('/'), import.meta.url).href
+
+/** Machines and containers available in 3D ('classic' exists in 2D only and falls back to it). */
+export const MACHINES_3D = ['modern', 'silver']
+export const CUPS_3D = ['glass', 'ribbed', 'mug', 'cup', 'latte']
 
 const EXTRA_CSS = `.lcl[data-scene='machine-3d'] { width: min(92vw, 380px); }
 .lcl[data-scene='machine-3d'] .lcl-visual { margin: 2px 0 6px; animation: lcl-3d-in .5s ease-out; }
@@ -19,9 +23,10 @@ const EXTRA_CSS = `.lcl[data-scene='machine-3d'] { width: min(92vw, 380px); }
  */
 export class CoffeeLoader3D extends CoffeeLoader {
   constructor(options = {}) {
-    const { modelUrl, render3d, ...rest } = options
+    const { assetsUrl, render3d, ...rest } = options
     super(rest)
-    this._modelUrl = modelUrl ? String(modelUrl) : defaultModelUrl()
+    const base = String(assetsUrl ?? defaultAssetsUrl())
+    this._assetsUrl = base.endsWith('/') ? base : `${base}/`
     this._render3d = render3d !== false
     this._fallback = false
   }
@@ -49,7 +54,13 @@ export class CoffeeLoader3D extends CoffeeLoader {
 
   // -------------------------------------------------- overrides of the 2D loader's internals
 
+  _modelKey() {
+    return `${this._opts.machine}/${this._opts.cup}`
+  }
+
   _renderMachine() {
+    // A different machine or cup needs other models: drop the current scene and load the new pair.
+    if (this._three && this._threeKey !== this._modelKey()) this._teardown3D()
     if (this._three && this._wants3D()) {
       this._three.setDrink(this._opts.drink)
       this._dialog.dataset.scene = 'machine-3d'
@@ -74,14 +85,17 @@ export class CoffeeLoader3D extends CoffeeLoader {
       const { createScene } = await import('./scene3d.js')
       if (!this._root || !this._wants3D()) return
       const holder = document.createElement('div')
+      const key = this._modelKey()
       three = createScene(holder, {
-        modelUrl: this._modelUrl,
+        machineUrl: `${this._assetsUrl}machines/${this._opts.machine}.glb`,
+        cupUrl: `${this._assetsUrl}cups/${this._opts.cup}.glb`,
         drink: this._opts.drink,
         reducedMotion: () => this._reducedMotion(),
       })
       await three.ready
-      if (!this._root || !this._wants3D()) {
+      if (!this._root || !this._wants3D() || key !== this._modelKey()) {
         three.dispose()
+        if (this._root && this._wants3D()) queueMicrotask(() => this._upgradeTo3D()) // the style changed while loading
         return
       }
       if (!this._root.querySelector('style[data-3d]')) {
@@ -94,6 +108,7 @@ export class CoffeeLoader3D extends CoffeeLoader {
       visual.textContent = ''
       visual.appendChild(three.canvas)
       this._three = three
+      this._threeKey = key
       this._renderMachine()
       if (this.isOpen) three.play()
     } catch (err) {
@@ -106,7 +121,11 @@ export class CoffeeLoader3D extends CoffeeLoader {
   }
 
   _wants3D() {
-    return this._render3d && !this._fallback && this._opts.scene !== 'closeup' && webglSupported()
+    const { scene, machine, cup } = this._opts
+    return (
+      this._render3d && !this._fallback && scene !== 'closeup' &&
+      MACHINES_3D.includes(machine) && CUPS_3D.includes(cup) && webglSupported()
+    )
   }
 
   _teardown3D() {
