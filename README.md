@@ -5,14 +5,14 @@
 **Turn a loading time into a coffee break.** A loading modal where a Litha Espresso coffee machine, **modelled in Blender** and drawn in **real-time 3D** (WebGL, three.js), fills a glass while your app works.
 Built by team ByteStorm for the Nuit de l'Info 2026, Litha Espresso Chartres challenge.
 
-**[▶ Live demo](https://xerele-mdk.github.io/bytestorm-litha-coffee-loading-3d/)** · [User guide](docs/GUIDE.md) · [Challenge file](docs/CHALLENGE.md) · [npm](https://www.npmjs.com/package/bytestorm-litha-coffee-loading-3d)
+**[▶ Live demo](https://defi-sec2-bytestorm.nuit2026.com/)** · [User guide](docs/GUIDE.md) · [Challenge file](docs/CHALLENGE.md) · [npm](https://www.npmjs.com/package/bytestorm-litha-coffee-loading-3d)
 
 ![Blender render of the anthracite Litha Espresso machine pouring coffee into a double-wall glass](renders/hero.webp)
 
 - Accessible modal: native `<dialog>`, `role="progressbar"`, screen-reader announcements, keyboard, `prefers-reduced-motion`
 - **Indeterminate** loading or **real progress 0-100 %**, with the time left ("62 % · ≈ 4 s") and the percentage on the machine's screen
 - Coffee streams, layers that rise in the cup (coffee, crema, milk, foam), steam, last drops, a spill on error, shadows and reflections
-- **2 machines × 5 containers**, each a separate glTF model you can reuse anywhere
+- **3 machines × 6 containers**, including a Litha green and cream machine and a green Litha paper cup, each a separate glTF model you can reuse anywhere
 - Plain JavaScript API and a `<litha-coffee-loading-3d>` web component for React, Vue, Angular, Svelte or plain HTML
 - Light and dark modes, French and English, funny messages or facts about Litha Espresso, optional sound (off by default)
 - Never blocks: if WebGL is missing or a model can't load, the same machine and cup are drawn in 2D with the same API
@@ -67,6 +67,7 @@ CoffeeLoader3D.preload({ machine: 'silver', cup: 'mug' })
 | `machine` | Model |
 |---|---|
 | `'modern'` (default) | Anthracite machine, control panel with screen, central spout, steel grate |
+| `'litha'` | Litha green and cream machine: lacquered green body, cream front panel with a screen and a pressure gauge, chrome cup-warmer rails, group head with a portafilter (shown as the green 2D machine without WebGL) |
 | `'silver'` | Brushed-silver machine, black touch screen, side dial, tall chrome spout column with a lit ring, black grille |
 
 | `cup` | Model |
@@ -76,6 +77,7 @@ CoffeeLoader3D.preload({ machine: 'silver', cup: 'mug' })
 | `'mug'` | Straight porcelain mug with a black "Litha" badge |
 | `'cup'` | Flared porcelain cup on a saucer |
 | `'latte'` | Tapered porcelain latte cup |
+| `'paper'` | Green take-away paper cup with a white rolled rim and "Litha" in white, in Litha's font (Poppins) (shown as the mug without WebGL) |
 
 One look per page:
 
@@ -88,8 +90,8 @@ CoffeeLoader3D.setDefaults({ machine: 'modern', cup: 'cup' })   // checkout page
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `machine` | `'modern' \| 'silver'` | `'modern'` | Machine model |
-| `cup` | `'glass' \| 'ribbed' \| 'mug' \| 'cup' \| 'latte'` | `'glass'` | Container model |
+| `machine` | `'modern' \| 'silver' \| 'litha'` | `'modern'` | Machine model; `'litha'` for the Litha Espresso colours |
+| `cup` | `'glass' \| 'ribbed' \| 'mug' \| 'cup' \| 'latte' \| 'paper'` | `'glass'` | Container model |
 | `drink` | `'espresso' \| 'lungo' \| 'cappuccino' \| 'latte'` | `'espresso'` | Layers and colours of the drink |
 | `locale` | `'fr' \| 'en'` | from `<html lang>` | Language of the built-in texts |
 | `messages` | `string[] \| 'litha' \| false` | funny messages | Shown in turn while loading; `'litha'` for facts published by Litha Espresso (in-house roasting, wood-pellet roaster, coffee shipped by sail…); `false` for none |
@@ -166,7 +168,7 @@ React, Vue, Angular and Svelte examples are in the [user guide](docs/GUIDE.md#3-
 | Package entry + 2D drawing | about 20 KB | with your app |
 | 3D scene code | about 4 KB | the first time a loader opens (or on `preload()`) |
 | three.js (shared with your app if you already use it) | about 170 KB | the first time a loader opens |
-| one machine + one cup | 220-230 KB + 20-135 KB | the first time; then kept in memory for every loader of the page |
+| one machine + one cup | 210-290 KB + 20-270 KB | the first time; then kept in memory for every loader of the page |
 
 The 3D scene renders only while the modal is open and releases its WebGL context when the loader is destroyed.
 
@@ -175,8 +177,8 @@ The 3D scene renders only while the modal is open and releases its WebGL context
 Machines and containers are **separate files**, so you can use them in any 3D tool (three.js, Babylon.js, Blender, game engines):
 
 ```
-assets/machines/modern.glb   assets/machines/silver.glb
-assets/cups/glass.glb  ribbed.glb  mug.glb  cup.glb  latte.glb
+assets/machines/modern.glb   assets/machines/silver.glb   assets/machines/litha.glb
+assets/cups/glass.glb  ribbed.glb  mug.glb  cup.glb  latte.glb  paper.glb
 ```
 
 Units are metres, Y up. Each file carries **anchors** (empty nodes) with glTF extras:
@@ -192,7 +194,7 @@ To assemble a machine and a cup: place the cup's root at the machine's `AnchorCu
 
 ## The Blender scripts
 
-Everything is generated by script, nothing is modelled by hand or downloaded:
+Everything is generated by script, nothing is modelled by hand; the only outside file is Litha's website font, Poppins (SIL Open Font License, `blender/fonts/`), used to shape the lettering:
 
 ![Blender animation: the machine pours coffee into the glass while the screen bar fills](renders/pour.webp)
 

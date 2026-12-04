@@ -6,7 +6,7 @@
 
 | | Link |
 |---|---|
-| Live demo (with a jury section) | https://xerele-mdk.github.io/bytestorm-litha-coffee-loading-3d/ |
+| Live demo (with a jury section) | https://defi-sec2-bytestorm.nuit2026.com/ |
 | npm package | https://www.npmjs.com/package/bytestorm-litha-coffee-loading-3d |
 | Source | https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d |
 | User guide and choosing guide | [GUIDE.md](GUIDE.md) |
@@ -19,7 +19,7 @@ Turn a loading time into a coffee break: a loading indicator in a modal, where a
 
 | Requirement | Our answer | How to check |
 |---|---|---|
-| Modal with a coffee machine in Litha Espresso colours | Native `<dialog>`; machines **modelled in Blender** and drawn in real-time 3D; Litha green (`#006638`) on the screen, the LED ring, the buttons and progress, Litha cream (`#fef6ec`) for the window, a "Litha" badge on the mug | Demo, jury section, first row |
+| Modal with a coffee machine in Litha Espresso colours | Native `<dialog>`; machines **modelled in Blender** and drawn in real-time 3D, including `machine: 'litha'`: a green lacquered body and a cream panel in Litha's colours (`#165c2e`, `#fef6ec`), with a pressure gauge and a portafilter, and `cup: 'paper'`: a green Litha paper cup with "Litha" in white in Litha's font (Poppins); Litha green on the screens, LEDs and progress, Litha cream for the window, a "Litha" badge on the porcelain cups | Demo, jury section, first row |
 | Coffee pouring animation and a glass filling up | Two coffee streams stopping at the surface, layers rising in the cup and following its shape (coffee, crema, milk, foam), steam, last drops | Demo, "See the coffee pour" |
 | Start and stop the loader from JavaScript | `start()`, `stop()`, `done()`, `fail()`, `close()`, plus `track(promise)`, `fetch()`, `CoffeeLoader3D.wrap()` and `CoffeeLoader3D.watchFetch()` | Demo, "`start()` then `stop()`"; README, *Methods* |
 | Indeterminate loading **and** real 0-100 % progress | Without `setProgress()` the cup rises slowly and never looks finished too early; with it, it follows the real value, shows the time left and the percentage on the machine's screen | Demo, "Indeterminate" and "0 → 100 %" |
@@ -34,7 +34,7 @@ Turn a loading time into a coffee break: a loading indicator in a modal, where a
 | Idea from the brief | Done |
 |---|---|
 | Several drinks | ✅ espresso, lungo, cappuccino, latte, each with its own layers |
-| Custom colours and messages | ✅ `theme`, `colorScheme` (light / dark), `labels`, `messages`, `title`; 2 machines × 5 containers, one look per page (`setDefaults`) |
+| Custom colours and messages | ✅ `theme`, `colorScheme` (light / dark), `labels`, `messages`, `title`; 3 machines × 6 containers, one look per page (`setDefaults`) |
 | Visual effects: steam, foam, beans | ✅ steam while and after pouring, crema, milk foam, drops, a spill on error, shadows and reflections |
 | Funny messages | ✅ ten rotating messages in French and English ("Grinding the bytes…"), or `messages: 'litha'`: facts published by Litha Espresso (in-house roasting, wood-pellet roaster, coffee shipped by sail), in our own words |
 | Optional sound, off by default | ✅ `sound: true`; synthesised (no audio file) |
@@ -43,7 +43,7 @@ Turn a loading time into a coffee break: a loading indicator in a modal, where a
 | Smaller weight, lower resource use | ✅ three.js and the models are loaded only when a loader first opens, then kept in memory; rendering only while the modal is open; WebGL context freed on `destroy()` |
 
 Beyond the brief:
-- **Models made in Blender by script** (no downloaded asset), shipped as separate glTF files with anchors so anyone can reuse them.
+- **Models made in Blender by script** (no downloaded model; the lettering uses Litha's website font, Poppins, under the SIL Open Font License), shipped as separate glTF files with anchors so anyone can reuse them.
 - **Time left** estimated from the real speed ("62 % · ≈ 4 s").
 - **`watchFetch()`**: one line shows the loader for every slow request of an app, never for fast ones.
 - **`preload()`**: the first loader opens straight in 3D.
@@ -62,7 +62,7 @@ Beyond the brief:
 
 - Nothing 3D is downloaded until a loader opens (or `preload()` is called); models are kept in memory and shared by every loader of the page.
 - The scene renders only while the modal is open, and stops at once when it closes.
-- Machines 220-230 KB, cups 20-135 KB: only the chosen pair is loaded.
+- Machines 210-290 KB, cups 20-270 KB: only the chosen pair is loaded.
 - A lighter 2D drawing takes over when 3D is not possible.
 
 ## How relevant is our work to the brief
@@ -70,8 +70,8 @@ Beyond the brief:
 **Strengths.** Every mandatory feature and every "going further" idea is covered, and the core of the challenge, a reusable published component, is done in depth: full API, web component, types, tests, checked accessibility, a live demo built for the jury.
 
 **Points of attention, openly:**
-1. **"In Litha Espresso colours".** Our machines are anthracite and brushed silver, like the professional machines Litha installs, with Litha green on the screen, the LED, the progress and the buttons, and Litha cream for the window. We did not make an all-green machine body.
-2. **The logo.** We did not copy Litha's registered logo; a "Litha" text badge stands in on the mug.
+1. **"In Litha Espresso colours".** The `litha` machine wears Litha's green and cream, taken from its website; the default machine stays anthracite (`modern`), as many sites prefer a neutral look, so pass `machine: 'litha'` for the brand colours. The jury section of the demo uses it.
+2. **The logo.** We did not copy Litha's registered logo: the word "Litha" is written in their website's font (Poppins), on the paper cup, the porcelain cups and the machines.
 3. **"Exact" machine.** We had no official Litha machine model: ours are original designs inspired by photos of professional machines, copying no brand.
 4. **Weight.** 3D costs more than a drawing (three.js and the models, loaded only when needed); for a very light site, the 2D-only package exists.
 

@@ -81,7 +81,7 @@ if (params.has('shot')) {
 const juryLog = document.getElementById('jury-log')
 const jurySay = (t) => (juryLog.textContent = t)
 const assetsUrl = new URL(import.meta.env.BASE_URL, location.href).href
-const litha = { assetsUrl, machine: 'modern', cup: 'glass', drink: 'espresso', messages: 'litha', locale: 'fr', closeDelay: 1400 }
+const litha = { assetsUrl, machine: 'litha', cup: 'glass', drink: 'espresso', messages: 'litha', locale: 'fr', closeDelay: 1400 }
 let jury = null
 // A new loader per proof, so every option (including the 2D fallback) applies cleanly.
 const fresh = (opts = {}) => {
@@ -101,8 +101,8 @@ const mode = (l) => (l.is3D ? '3D (WebGL)' : '2D')
 
 const juryDemos = {
   async colors() {
-    const l = fresh({ drink: 'lungo' })
-    jurySay('Vert Litha sur l’écran, la LED et les badges, messages tirés du site de Litha Espresso.')
+    const l = fresh({ drink: 'lungo', cup: 'paper' })
+    jurySay('La machine verte et crème aux couleurs Litha Espresso, modélisée dans Blender, avec des messages tirés du site de Litha.')
     await fill(l, 2, 130)
   },
   async pour() {
@@ -135,7 +135,7 @@ const juryDemos = {
     await fill(l, 5, 200)
   },
   async styles() {
-    const combos = [['modern', 'glass'], ['modern', 'cup'], ['modern', 'latte'], ['silver', 'mug'], ['silver', 'ribbed'], ['silver', 'glass']]
+    const combos = [['litha', 'paper'], ['litha', 'glass'], ['modern', 'cup'], ['modern', 'latte'], ['silver', 'mug'], ['silver', 'ribbed']]
     for (const [machine, cup] of combos) {
       const l = fresh({ machine, cup, autoClose: false })
       l.start({ progress: 65 })
@@ -199,5 +199,8 @@ document.querySelectorAll('[data-jury]').forEach((b) =>
 )
 
 // Warm the model cache while the visitor reads the page: the first loader then opens straight in 3D.
-const warm = () => CoffeeLoader3D.preload({ assetsUrl: new URL(import.meta.env.BASE_URL, location.href).href, machine: 'silver', cup: 'mug' })
+const base = new URL(import.meta.env.BASE_URL, location.href).href
+const warm = () =>
+  CoffeeLoader3D.preload({ assetsUrl: base, machine: 'litha', cup: 'paper' })
+    .then(() => CoffeeLoader3D.preload({ assetsUrl: base, machine: 'litha', cup: 'glass' })).then(() => CoffeeLoader3D.preload({ assetsUrl: base, machine: 'silver', cup: 'mug' }))
 ;(window.requestIdleCallback ?? ((cb) => setTimeout(cb, 300)))(warm)

@@ -1,5 +1,5 @@
 """
-Builds the containers, each exported on its own:  assets/cups/{glass,ribbed,mug,cup,latte}.glb
+Builds the containers, each exported on its own:  assets/cups/{glass,ribbed,mug,cup,latte,paper}.glb
 
   blender -b --python blender/build_cups.py
 
@@ -7,12 +7,13 @@ Each container stands on z = 0, centred on the origin, handle towards +X. Anchor
   AnchorLiquid  bottom centre of the inside, extras: radiusBottom, radiusTop, height, opaque (porcelain)
 """
 
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
-from common import ROOT, anchor, box, cylinder, export_collection, handle_ring, materials, reset, text_mesh, vessel  # noqa: E402
+from common import ROOT, anchor, box, cylinder, export_collection, handle_ring, materials, reset, text_mesh, vessel, wrap_on_cone  # noqa: E402
 
 
 def badge(coll, M, z, radius, size=1.0):
@@ -59,9 +60,33 @@ def latte(coll, M):
     anchor(coll, 'AnchorLiquid', (0, 0, 0.0055), radiusBottom=0.0225, radiusTop=0.0385, height=0.075, opaque=True)
 
 
+def paper(coll, M):
+    """Green take-away paper cup with a white rolled rim and 'Litha' in white, in Litha's font (Poppins)."""
+    rb, rt, h = 0.026, 0.037, 0.095
+    vessel(coll, 'PaperBody', rb, rt, h, 0.0, M['paper_green'], 0.0012)
+    bpy.ops.mesh.primitive_torus_add(major_radius=rt - 0.0002, minor_radius=0.0019, major_segments=64, minor_segments=12, location=(0, 0, h))
+    rim = bpy.context.active_object
+    rim.name = 'PaperRim'
+    for p in rim.data.polygons:
+        p.use_smooth = True
+    from common import assign, link
+    link(assign(rim, M['paper_white']), coll)
+    cylinder(coll, 'PaperBottomBand', rb + 0.0004, 0.004, (0, 0, 0.002), M['paper_white'], verts=64, weighted=False)
+
+    def on_wall(name, body, z, size, spacing=1.0):
+        r = rb + (rt - rb) * z / h
+        t = text_mesh(coll, name, body, (0, -r, z), size, M['paper_white'], spacing=spacing, extrude=0.00015)
+        bpy.context.view_layer.update()
+        return wrap_on_cone(t, rb, rt, 0.0, h)
+
+    on_wall('PaperBrand', 'Litha', 0.052, 0.024)
+    on_wall('PaperBrandSub', 'ESPRESSO', 0.034, 0.0062, spacing=1.5)
+    anchor(coll, 'AnchorLiquid', (0, 0, 0.004), radiusBottom=rb - 0.0012, radiusTop=rt - 0.0014, height=0.088, opaque=True)
+
+
 reset()
 M = materials()
-for name, build in (('glass', glass), ('ribbed', ribbed), ('mug', mug), ('cup', cup), ('latte', latte)):
+for name, build in (('glass', glass), ('ribbed', ribbed), ('mug', mug), ('cup', cup), ('latte', latte), ('paper', paper)):
     coll = bpy.data.collections.new(f'Cup_{name}')
     bpy.context.scene.collection.children.link(coll)
     build(coll, M)

@@ -99,8 +99,8 @@ Prefer the JavaScript API? Create a `CoffeeLoader3D` in an effect (`useEffect`, 
 
 ```js
 new CoffeeLoader3D({
-  machine: 'silver',             // 'modern' | 'silver'
-  cup: 'mug',                    // 'glass' | 'ribbed' | 'mug' | 'cup' | 'latte'
+  machine: 'litha',              // 'modern' | 'silver' | 'litha'
+  cup: 'paper',                  // 'glass' | 'ribbed' | 'mug' | 'cup' | 'latte' | 'paper'
   drink: 'cappuccino',           // 'espresso' | 'lungo' | 'cappuccino' | 'latte'
   locale: 'en',
   title: 'Sending your order',
@@ -125,6 +125,7 @@ CoffeeLoader3D.setDefaults({ machine: 'modern', cup: 'cup', drink: 'espresso' })
 
 | Context | `machine` |
 |---|---|
+| Litha Espresso website, partner demo, the brand first | `'litha'` (green and cream) |
 | Dark website, professional app, dashboard | `'modern'` (default, anthracite) |
 | Light website, corporate, premium e-commerce | `'silver'` |
 
@@ -133,7 +134,7 @@ CoffeeLoader3D.setDefaults({ machine: 'modern', cup: 'cup', drink: 'espresso' })
 | To… | `cup` |
 |---|---|
 | Show progress most clearly (visible layers) | `'glass'` or `'ribbed'` |
-| Feature the brand ("Litha" badge) | `'mug'` |
+| Feature the brand | `'paper'` (green Litha paper cup) or `'mug'` ("Litha" badge) |
 | Match the drink | espresso → `'cup'` or `'ribbed'`, lungo → `'mug'`, latte and cappuccino → `'latte'` or `'glass'` |
 
 ### Which drink?
@@ -168,7 +169,7 @@ Funny ones (default) for a general audience; `messages: 'litha'` on a Litha Espr
 
 - three.js and the models are downloaded only the first time a loader opens (or on `preload()`), then kept in memory: every later loader of the page opens at once.
 - The scene renders only while the modal is open; `destroy()` frees the WebGL context.
-- Each machine weighs 220-230 KB and each cup 20-135 KB (gzip on most servers): load only the pair you use.
+- Each machine weighs 210-290 KB and each cup 20-270 KB: load only the pair you use.
 
 ## 7. Troubleshooting
 

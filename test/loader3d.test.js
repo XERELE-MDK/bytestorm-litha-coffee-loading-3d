@@ -47,8 +47,8 @@ describe('Blender models: containers (assets/cups/*.glb)', () => {
       expect(radiusBottom).toBeGreaterThan(0.015)
       expect(radiusTop).toBeGreaterThanOrEqual(radiusBottom)
       expect(height).toBeGreaterThan(0.03)
-      expect(opaque).toBe(cup === 'mug' || cup === 'cup' || cup === 'latte')
-      expect(buf.length).toBeLessThan(200 * 1024)
+      expect(opaque).toBe(cup !== 'glass' && cup !== 'ribbed') // only glasses show the drink through their wall
+      expect(buf.length).toBeLessThan(300 * 1024)
     })
   }
   it('glasses use the Glass material, porcelain the Porcelain material', () => {
@@ -169,5 +169,24 @@ describe('CoffeeLoader3D without WebGL (jsdom)', () => {
     el.removeAttribute('open')
     expect(shadow.querySelector('dialog').dataset.state).toBe('idle')
     el.remove()
+  })
+
+  it("machine: 'litha' falls back to the green 2D machine and keeps its choice", () => {
+    const l = make({ machine: 'litha', cup: 'mug' })
+    l.start({ progress: 50 })
+    expect(l.is3D).toBe(false)
+    expect(root(l).querySelector('.lcl-classic-brand')).not.toBeNull()
+    l.update({ drink: 'latte' })
+    expect(l._opts.machine).toBe('litha')
+    expect(root(l).querySelector('.lcl-classic-brand')).not.toBeNull()
+  })
+
+  it("cup: 'paper' falls back to the 2D mug and keeps its choice", () => {
+    const l = make({ machine: 'modern', cup: 'paper' })
+    l.start({ progress: 30 })
+    expect(l._opts.cup).toBe('paper')
+    expect(root(l).querySelector('svg')).not.toBeNull()
+    l.update({ drink: 'lungo' })
+    expect(l._opts.cup).toBe('paper')
   })
 })

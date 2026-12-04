@@ -4,6 +4,8 @@ on:
     branches: [main]
 jobs:
   deploy:
+    # Only the team repository has the server secrets; on a copy or a fork the job is skipped, not failed.
+    if: github.repository == 'i21072etu-spec/DefiS2-ByteStorm'
     runs-on: ubuntu-latest
     steps:
       - uses: appleboy/ssh-action@v1

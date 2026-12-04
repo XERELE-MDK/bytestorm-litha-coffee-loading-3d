@@ -99,8 +99,8 @@ Vous préférez l'API JavaScript ? Créez un `CoffeeLoader3D` dans un effet (`us
 
 ```js
 new CoffeeLoader3D({
-  machine: 'silver',             // 'modern' | 'silver'
-  cup: 'mug',                    // 'glass' | 'ribbed' | 'mug' | 'cup' | 'latte'
+  machine: 'litha',              // 'modern' | 'silver' | 'litha'
+  cup: 'paper',                  // 'glass' | 'ribbed' | 'mug' | 'cup' | 'latte' | 'paper'
   drink: 'cappuccino',           // 'espresso' | 'lungo' | 'cappuccino' | 'latte'
   locale: 'fr',
   title: 'Envoi de votre commande',
@@ -125,6 +125,7 @@ CoffeeLoader3D.setDefaults({ machine: 'modern', cup: 'cup', drink: 'espresso' })
 
 | Contexte | `machine` |
 |---|---|
+| Site Litha Espresso, démo au partenaire, la marque d'abord | `'litha'` (vert et crème) |
 | Site sombre, application pro, tableau de bord | `'modern'` (défaut, anthracite) |
 | Site clair, institutionnel, e-commerce haut de gamme | `'silver'` |
 
@@ -133,7 +134,7 @@ CoffeeLoader3D.setDefaults({ machine: 'modern', cup: 'cup', drink: 'espresso' })
 | Pour… | `cup` |
 |---|---|
 | Voir la progression le plus clairement (couches visibles) | `'glass'` ou `'ribbed'` |
-| Mettre la marque en avant (badge « Litha ») | `'mug'` |
+| Mettre la marque en avant | `'paper'` (gobelet en carton vert Litha) ou `'mug'` (badge « Litha ») |
 | Accorder avec la boisson | espresso → `'cup'` ou `'ribbed'`, café long → `'mug'`, latte et cappuccino → `'latte'` ou `'glass'` |
 
 ### Quelle boisson ?
@@ -168,7 +169,7 @@ Les drôles (défaut) pour un public général ; `messages: 'litha'` sur un site
 
 - three.js et les modèles ne sont téléchargés qu'à la première ouverture (ou avec `preload()`), puis gardés en mémoire : les chargeurs suivants de la page s'ouvrent aussitôt.
 - La scène ne calcule d'images que lorsque la fenêtre est ouverte ; `destroy()` libère le contexte WebGL.
-- Chaque machine pèse 220 à 230 Ko et chaque tasse 20 à 135 Ko : ne chargez que la paire que vous utilisez.
+- Chaque machine pèse 210 à 290 Ko et chaque tasse 20 à 270 Ko : ne chargez que la paire que vous utilisez.
 
 ## 7. Dépannage
 

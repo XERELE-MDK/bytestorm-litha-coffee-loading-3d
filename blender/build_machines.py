@@ -1,5 +1,5 @@
 """
-Builds the machines, each exported on its own:  assets/machines/modern.glb, assets/machines/silver.glb
+Builds the machines, each exported on its own:  assets/machines/modern.glb, silver.glb, litha.glb
 
   blender -b --python blender/build_machines.py
 
@@ -21,6 +21,14 @@ W, D, H = 0.30, 0.32, 0.44
 FRONT = -D / 2
 CUP_Y = FRONT + 0.085
 GRATE_Z = 0.069  # top of the drip grate
+
+
+def rbox(coll, name, size, loc, mat, rot, bevel=0.0, segments=3):
+    """A box turned around its own centre (box() bakes its position into the mesh, so it is built at the origin)."""
+    o = box(coll, name, size, (0, 0, 0), mat, bevel=bevel, segments=segments)
+    o.rotation_euler = rot
+    o.location = loc
+    return o
 
 
 def modern(coll, M):
@@ -94,9 +102,70 @@ def silver(coll, M):
     anchor(coll, 'AnchorCup', (0, CUP_Y, GRATE_Z))
 
 
+def litha(coll, M):
+    """Litha green machine: green lacquer body, cream front panel with a screen and a pressure gauge,
+    chrome cup-warmer rails, a chrome group head with a portafilter and a black handle."""
+    niche_bottom, niche_top, niche_w = 0.062, 0.30, 0.22
+    side_w = (W - niche_w) / 2
+    green = M['litha_green']
+    box(coll, 'BodyTop', (W, D, H - niche_top), (0, 0, (H + niche_top) / 2), green, bevel=0.02)
+    box(coll, 'BodyBase', (W, D, niche_bottom), (0, 0, niche_bottom / 2), green, bevel=0.012)
+    for sx in (-1, 1):
+        box(coll, f'BodySide{"L" if sx < 0 else "R"}', (side_w, D, niche_top - niche_bottom + 0.02),
+            (sx * (W - side_w) / 2, 0, (niche_top + niche_bottom) / 2), green, bevel=0.01)
+    box(coll, 'NicheBack', (niche_w, 0.02, niche_top - niche_bottom), (0, FRONT + 0.15, (niche_top + niche_bottom) / 2), M['niche'])
+    box(coll, 'NicheCeiling', (niche_w, 0.15, 0.004), (0, FRONT + 0.075, niche_top - 0.002), M['niche'])
+    # cup-warmer rails on top
+    for i, rx in enumerate((-0.11, 0.11)):
+        box(coll, f'Rail{i}', (0.006, D - 0.06, 0.012), (rx, 0, H + 0.006), M['chrome'], bevel=0.002)
+    box(coll, 'RailFront', (0.226, 0.006, 0.012), (0, FRONT + 0.03, H + 0.006), M['chrome'], bevel=0.002)
+    # cream front panel: screen, pressure gauge, buttons
+    panel_z = (H + niche_top) / 2 - 0.004
+    box(coll, 'Panel', (0.25, 0.006, 0.098), (0, FRONT - 0.002, panel_z), M['cream'], bevel=0.012, segments=4)
+    screen_x, screen_z = -0.05, panel_z + 0.016
+    box(coll, 'ScreenFrame', (0.082, 0.003, 0.06), (screen_x, FRONT - 0.0052, screen_z), M['panel'], bevel=0.004)
+    box(coll, 'Screen', (0.072, 0.002, 0.05), (screen_x, FRONT - 0.0068, screen_z), M['screen'], bevel=0.003)
+    anchor(coll, 'AnchorScreen', (screen_x, FRONT - 0.0082, screen_z), width=0.072, height=0.05)
+    gx, gz = 0.068, panel_z + 0.014
+    cylinder(coll, 'GaugeBezel', 0.027, 0.008, (gx, FRONT - 0.006, gz), M['chrome'], verts=48, rot=(math.pi / 2, 0, 0), bevel=0.002)
+    cylinder(coll, 'GaugeFace', 0.0225, 0.002, (gx, FRONT - 0.0102, gz), M['gauge_face'], verts=48, rot=(math.pi / 2, 0, 0))
+    for i in range(9):  # tick marks around the top of the dial
+        a = math.radians(-120 + i * 30)
+        rbox(coll, f'GaugeTick{i}', (0.0016, 0.0012, 0.005), (gx + math.sin(a) * 0.0175, FRONT - 0.0118, gz + math.cos(a) * 0.0175), M['panel'], (0, a, 0))
+    rbox(coll, 'GaugeNeedle', (0.002, 0.0014, 0.019), (gx + math.sin(math.radians(35)) * 0.008, FRONT - 0.0124, gz + math.cos(math.radians(35)) * 0.008), M['handle'], (0, math.radians(35), 0))
+    cylinder(coll, 'GaugeHub', 0.003, 0.003, (gx, FRONT - 0.0128, gz), M['chrome'], verts=16, rot=(math.pi / 2, 0, 0))
+    rbox(coll, 'GaugeZone', (0.012, 0.0008, 0.0025), (gx + 0.012, FRONT - 0.0116, gz + 0.012), M['litha_green'], (0, math.radians(45), 0))
+    for i, bx in enumerate((-0.075, -0.045, -0.015)):
+        box(coll, f'ButtonDrink{i}', (0.022, 0.006, 0.014), (bx, FRONT - 0.006, panel_z - 0.03), M['green_button'], bevel=0.004)
+    cylinder(coll, 'Led', 0.0035, 0.003, (0.02, FRONT - 0.0075, panel_z - 0.03), M['led'], verts=24, rot=(math.pi / 2, 0, 0))
+    text_mesh(coll, 'Brand', 'LITHA ESPRESSO', (0, FRONT - 0.001, H - 0.011), 0.011, M['brand'], spacing=1.35)
+    # chrome group head, portafilter with a black handle, two nozzles
+    cylinder(coll, 'GroupHead', 0.032, 0.022, (0, CUP_Y, niche_top - 0.011), M['chrome'], verts=48, bevel=0.003)
+    cylinder(coll, 'Portafilter', 0.029, 0.018, (0, CUP_Y, niche_top - 0.031), M['steel'], verts=48, bevel=0.003)
+    # the arm leaves the portafilter towards the front right, the handle continues it
+    yaw = math.radians(30)  # the box's long axis (Y) turned to point to the front right
+
+    def along(d, z):
+        return (math.sin(yaw) * d, CUP_Y - math.cos(yaw) * d, z)
+
+    rbox(coll, 'PortafilterArm', (0.012, 0.03, 0.01), along(0.038, niche_top - 0.033), M['steel'], (0, 0, yaw), bevel=0.003)
+    rbox(coll, 'PortafilterHandle', (0.018, 0.1, 0.017), along(0.1, niche_top - 0.04), M['handle'], (math.radians(8), 0, yaw), bevel=0.007, segments=4)
+    spout_z = niche_top - 0.052
+    box(coll, 'SpoutBlock', (0.024, 0.016, 0.01), (0, CUP_Y, spout_z + 0.008), M['steel'], bevel=0.003)
+    for i, nx in enumerate((-0.009, 0.009)):
+        cylinder(coll, f'Nozzle{i}', 0.0035, 0.01, (nx, CUP_Y, spout_z + 0.001), M['chrome'], verts=24)
+        anchor(coll, f'AnchorSpout{i}', (nx, CUP_Y, spout_z - 0.005))
+    # steel grate over a green tray
+    box(coll, 'Tray', (niche_w + 0.03, 0.15, 0.008), (0, FRONT + 0.07, niche_bottom + 0.003), M['steel'], bevel=0.002)
+    for i in range(11):
+        box(coll, f'Slot{i}', (0.012, 0.11, 0.0012), (-0.1 + i * 0.02, FRONT + 0.07, niche_bottom + 0.0072), M['niche'])
+    box(coll, 'TrayLip', (W - 0.02, 0.012, 0.03), (0, FRONT - 0.002, 0.034), M['cream'], bevel=0.005)
+    anchor(coll, 'AnchorCup', (0, CUP_Y, GRATE_Z))
+
+
 reset()
 M = materials()
-for name, build in (('modern', modern), ('silver', silver)):
+for name, build in (('modern', modern), ('silver', silver), ('litha', litha)):
     coll = bpy.data.collections.new(f'Machine_{name}')
     bpy.context.scene.collection.children.link(coll)
     build(coll, M)

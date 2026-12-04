@@ -5,14 +5,14 @@
 **Faites d'un temps de chargement une pause café.** Une fenêtre de chargement où une machine à café Litha Espresso, **modélisée dans Blender** et affichée en **3D temps réel** (WebGL, three.js), remplit un verre pendant que votre application travaille.
 Réalisé par l'équipe ByteStorm pour la Nuit de l'Info 2026, défi Litha Espresso Chartres.
 
-**[▶ Démo en ligne](https://xerele-mdk.github.io/bytestorm-litha-coffee-loading-3d/)** · [Mode d'emploi](docs/GUIDE.fr.md) · [Dossier du défi](docs/CHALLENGE.fr.md) · [npm](https://www.npmjs.com/package/bytestorm-litha-coffee-loading-3d)
+**[▶ Démo en ligne](https://defi-sec2-bytestorm.nuit2026.com/)** · [Mode d'emploi](docs/GUIDE.fr.md) · [Dossier du défi](docs/CHALLENGE.fr.md) · [npm](https://www.npmjs.com/package/bytestorm-litha-coffee-loading-3d)
 
 ![Rendu Blender de la machine Litha Espresso anthracite versant un café dans un verre double paroi](renders/hero.webp)
 
 - Fenêtre accessible : `<dialog>` natif, `role="progressbar"`, annonces pour lecteurs d'écran, clavier, `prefers-reduced-motion`
 - Chargement **indéterminé** ou **vraie progression de 0 à 100 %**, avec le temps restant (« 62 % · ≈ 4 s ») et le pourcentage sur l'écran de la machine
 - Filets de café, couches qui montent dans la tasse (café, crema, lait, mousse), vapeur, dernières gouttes, flaque en cas d'erreur, ombres et reflets
-- **2 machines × 5 récipients**, chacun dans un fichier glTF séparé, réutilisable partout
+- **3 machines × 6 récipients**, dont une machine verte et crème aux couleurs Litha et un gobelet en carton vert Litha, chacun dans un fichier glTF séparé, réutilisable partout
 - API JavaScript et composant web `<litha-coffee-loading-3d>` pour React, Vue, Angular, Svelte ou HTML pur
 - Modes clair et sombre, français et anglais, messages drôles ou faits sur Litha Espresso, son optionnel (coupé par défaut)
 - Ne bloque jamais : sans WebGL ou si un modèle ne se charge pas, la même machine et la même tasse sont dessinées en 2D, avec la même API
@@ -67,6 +67,7 @@ CoffeeLoader3D.preload({ machine: 'silver', cup: 'mug' })
 | `machine` | Modèle |
 |---|---|
 | `'modern'` (défaut) | Machine anthracite, panneau de commande avec écran, bec central, grille inox |
+| `'litha'` | Machine verte et crème Litha : carrosserie laquée verte, panneau crème avec écran et manomètre, barres chauffe-tasses chromées, groupe avec porte-filtre (dessinée en 2D verte sans WebGL) |
 | `'silver'` | Machine argent brossé, écran tactile noir, molette latérale, haute colonne de bec chromée avec anneau lumineux, grille noire |
 
 | `cup` | Modèle |
@@ -76,6 +77,7 @@ CoffeeLoader3D.preload({ machine: 'silver', cup: 'mug' })
 | `'mug'` | Mug droit en porcelaine avec un badge noir « Litha » |
 | `'cup'` | Tasse évasée en porcelaine sur soucoupe |
 | `'latte'` | Tasse latte conique en porcelaine |
+| `'paper'` | Gobelet à emporter en carton vert, bord roulé blanc et « Litha » en blanc, dans la police de Litha (Poppins) (dessiné en mug sans WebGL) |
 
 Un style par page :
 
@@ -88,8 +90,8 @@ CoffeeLoader3D.setDefaults({ machine: 'modern', cup: 'cup' })   // page de paiem
 
 | Option | Type | Défaut | Description |
 |---|---|---|---|
-| `machine` | `'modern' \| 'silver'` | `'modern'` | Modèle de machine |
-| `cup` | `'glass' \| 'ribbed' \| 'mug' \| 'cup' \| 'latte'` | `'glass'` | Modèle de récipient |
+| `machine` | `'modern' \| 'silver' \| 'litha'` | `'modern'` | Modèle de machine ; `'litha'` pour les couleurs Litha Espresso |
+| `cup` | `'glass' \| 'ribbed' \| 'mug' \| 'cup' \| 'latte' \| 'paper'` | `'glass'` | Modèle de récipient |
 | `drink` | `'espresso' \| 'lungo' \| 'cappuccino' \| 'latte'` | `'espresso'` | Couches et couleurs de la boisson |
 | `locale` | `'fr' \| 'en'` | selon `<html lang>` | Langue des textes intégrés |
 | `messages` | `string[] \| 'litha' \| false` | messages drôles | Affichés à tour de rôle pendant le chargement ; `'litha'` pour des faits publiés par Litha Espresso (torréfaction maison, torréfacteur à granulés de bois, café transporté à la voile…) ; `false` pour aucun |
@@ -166,7 +168,7 @@ Les exemples React, Vue, Angular et Svelte sont dans le [mode d'emploi](docs/GUI
 | Point d'entrée + dessin 2D | environ 20 Ko | avec votre application |
 | Code de la scène 3D | environ 4 Ko | à la première ouverture (ou avec `preload()`) |
 | three.js (partagé avec votre application si vous l'utilisez déjà) | environ 170 Ko | à la première ouverture |
-| une machine + une tasse | 220-230 Ko + 20-135 Ko | la première fois ; ensuite gardées en mémoire pour tous les chargeurs de la page |
+| une machine + une tasse | 210-290 Ko + 20-270 Ko | la première fois ; ensuite gardées en mémoire pour tous les chargeurs de la page |
 
 La scène 3D ne calcule d'images que lorsque la fenêtre est ouverte, et libère son contexte WebGL quand le chargeur est détruit.
 
@@ -175,8 +177,8 @@ La scène 3D ne calcule d'images que lorsque la fenêtre est ouverte, et libère
 Machines et récipients sont des **fichiers séparés** : utilisez-les dans n'importe quel outil 3D (three.js, Babylon.js, Blender, moteurs de jeu) :
 
 ```
-assets/machines/modern.glb   assets/machines/silver.glb
-assets/cups/glass.glb  ribbed.glb  mug.glb  cup.glb  latte.glb
+assets/machines/modern.glb   assets/machines/silver.glb   assets/machines/litha.glb
+assets/cups/glass.glb  ribbed.glb  mug.glb  cup.glb  latte.glb  paper.glb
 ```
 
 Unités en mètres, axe Y vers le haut. Chaque fichier porte des **repères** (nœuds vides) avec des « extras » glTF :
@@ -192,7 +194,7 @@ Pour assembler une machine et une tasse : placez la racine de la tasse à la pos
 
 ## Les scripts Blender
 
-Tout est généré par script, rien n'est modélisé à la main ni téléchargé :
+Tout est généré par script, rien n'est modélisé à la main ; le seul fichier extérieur est la police du site de Litha, Poppins (licence SIL Open Font, `blender/fonts/`), qui donne leur forme aux lettres :
 
 ![Animation Blender : la machine verse le café dans le verre pendant que la barre de l'écran se remplit](renders/pour.webp)
 

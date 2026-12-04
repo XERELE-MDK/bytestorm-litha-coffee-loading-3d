@@ -51,6 +51,15 @@ def materials():
         'porcelain': material('Porcelain', (0.86, 0.85, 0.82), roughness=0.22, coat=0.7),
         'badge': material('Badge', (0.02, 0.02, 0.02), roughness=0.5),
         'badge_text': material('BadgeText', (0.95, 0.95, 0.95), roughness=0.5),
+        # Litha Espresso palette: green #165c2e and cream #fef6ec (converted to linear)
+        'litha_green': material('LithaGreen', (0.006, 0.08, 0.021), metallic=0.15, roughness=0.24, coat=0.9),
+        'cream': material('LithaCream', (0.93, 0.86, 0.76), roughness=0.3, coat=0.6),
+        'green_button': material('GreenButton', (0.004, 0.06, 0.016), roughness=0.3, coat=0.5),
+        'gauge_face': material('GaugeFace', (0.92, 0.91, 0.88), roughness=0.25),
+        'handle': material('Handle', (0.012, 0.010, 0.009), roughness=0.35, coat=0.6),
+        'brand_green': material('BrandTextGreen', (0.006, 0.08, 0.021), roughness=0.4),
+        'paper_green': material('PaperGreen', (0.006, 0.08, 0.021), roughness=0.62),
+        'paper_white': material('PaperWhite', (0.88, 0.88, 0.86), roughness=0.55),
     }
 
 
@@ -145,16 +154,30 @@ def handle_ring(coll, name, center, major, minor, mat, squash=0.55, half=False):
     return link(assign(o, mat), coll)
 
 
+# Litha Espresso's website font (Poppins, SIL Open Font License, see blender/fonts/OFL.txt).
+BRAND_FONT = os.path.join(ROOT, 'blender', 'fonts', 'Poppins-Bold.ttf')
+
+
+def brand_font():
+    if not os.path.exists(BRAND_FONT):
+        return None
+    return bpy.data.fonts.get('Poppins-Bold') or bpy.data.fonts.load(BRAND_FONT)
+
+
 def text_mesh(coll, name, body, loc, size, mat, rot=(math.pi / 2, 0, 0), spacing=1.0, extrude=0.0004):
     bpy.ops.object.text_add(location=loc, rotation=rot)
     t = bpy.context.active_object
     t.name = name
+    font = brand_font()
+    if font:
+        t.data.font = font
     t.data.body = body
     t.data.align_x = 'CENTER'
     t.data.align_y = 'CENTER'
     t.data.size = size
     t.data.space_character = spacing
     t.data.extrude = extrude
+    t.data.resolution_u = 4  # fewer points per curve: Poppins' curves are dense, the letters stay smooth
     bpy.ops.object.convert(target='MESH')
     o = bpy.context.active_object
     o.name = name
@@ -186,3 +209,16 @@ def export_collection(coll, path):
         export_cameras=False,
         export_lights=False,
     )
+
+
+def wrap_on_cone(obj, r_bottom, r_top, z0, height, offset=0.0003):
+    """Bends a flat text mesh (in the XZ plane, facing -Y) onto a tapered cup wall: x becomes an angle."""
+    for v in obj.data.vertices:
+        co = obj.matrix_world @ v.co
+        r = r_bottom + (r_top - r_bottom) * (co.z - z0) / height
+        depth = -co.y - r  # extrusion depth in front of the wall
+        a = co.x / r
+        rr = r + offset + max(0.0, depth)
+        co.x, co.y = math.sin(a) * rr, -math.cos(a) * rr
+        v.co = obj.matrix_world.inverted() @ co
+    return obj

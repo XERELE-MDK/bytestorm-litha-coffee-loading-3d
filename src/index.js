@@ -6,8 +6,16 @@ import { webglSupported } from './webgl.js'
 const defaultAssetsUrl = () => new URL(['..', 'assets', ''].join('/'), import.meta.url).href
 
 /** Machines and containers available in 3D ('classic' exists in 2D only and falls back to it). */
-export const MACHINES_3D = ['modern', 'silver']
-export const CUPS_3D = ['glass', 'ribbed', 'mug', 'cup', 'latte']
+export const MACHINES_3D = ['modern', 'silver', 'litha']
+
+// Styles that exist only in 3D, and the 2D drawing shown for them when 3D is not possible.
+const FALLBACK_2D = { machine: { litha: 'classic' }, cup: { paper: 'mug' } }
+const only3D = (opts) => {
+  const swap = {}
+  for (const key of ['machine', 'cup']) if (FALLBACK_2D[key][opts[key]]) swap[key] = FALLBACK_2D[key][opts[key]]
+  return swap
+}
+export const CUPS_3D = ['glass', 'ribbed', 'mug', 'cup', 'latte', 'paper']
 
 // Past this delay (very slow connection), the 2D machine is shown while the 3D keeps loading.
 const SLOW_MS = 5000
@@ -81,6 +89,28 @@ export class CoffeeLoader3D extends CoffeeLoader {
 
   // -------------------------------------------------- overrides of the 2D loader's internals
 
+  // The 2D loader only knows its own styles: a 3D-only machine or cup is handed to it as its 2D fallback.
+  _applyOptions(opts) {
+    const swap = only3D(opts)
+    super._applyOptions({ ...opts, ...swap })
+    for (const key in swap) this._opts[key] = opts[key]
+  }
+
+  // Runs a 2D drawing step with the 2D fallbacks of 3D-only styles.
+  _as2D(draw) {
+    const { machine, cup } = this._opts
+    Object.assign(this._opts, only3D(this._opts))
+    try {
+      draw()
+    } finally {
+      Object.assign(this._opts, { machine, cup })
+    }
+  }
+
+  _render2D() {
+    this._as2D(() => super._renderMachine())
+  }
+
   _modelKey() {
     return `${this._opts.machine}/${this._opts.cup}`
   }
@@ -97,12 +127,12 @@ export class CoffeeLoader3D extends CoffeeLoader {
     }
     this._teardown3D()
     if (!this._wants3D()) {
-      super._renderMachine()
+      this._render2D()
       return
     }
     if (this._showing2D) {
       // Slow connection: keep the 2D machine until the 3D models arrive.
-      super._renderMachine()
+      this._render2D()
       if (!this._pending3D) this._upgradeTo3D()
       return
     }
@@ -117,7 +147,7 @@ export class CoffeeLoader3D extends CoffeeLoader {
     this._slowTimer = setTimeout(() => {
       if (this._three || !this._root) return
       this._showing2D = true
-      super._renderMachine()
+      this._render2D()
     }, SLOW_MS)
   }
 
@@ -131,7 +161,7 @@ export class CoffeeLoader3D extends CoffeeLoader {
 
   _drawLevel() {
     if (this._three) this._three.setLevel(this._level, this._state, this._progress)
-    else super._drawLevel()
+    else this._as2D(() => super._drawLevel())
   }
 
   async _upgradeTo3D() {
@@ -168,7 +198,7 @@ export class CoffeeLoader3D extends CoffeeLoader {
       three?.dispose()
       this._fallback = true
       clearTimeout(this._slowTimer)
-      if (this._root) super._renderMachine() // replace the placeholder with the 2D machine
+      if (this._root) this._render2D() // replace the placeholder with the 2D machine
       console.warn('[bytestorm-litha-coffee-loading-3d] 3D unavailable, staying in 2D.', err)
     } finally {
       this._pending3D = false

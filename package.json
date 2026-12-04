@@ -1,7 +1,7 @@
 {
   "name": "bytestorm-litha-coffee-loading-3d",
-  "version": "2.2.0",
-  "description": "ByteStorm · Real-time 3D version of litha-coffee-loading: Litha Espresso machines and cups modelled in Blender (2 machines × 5 containers, separate reusable glTF models) fill up in WebGL (three.js). Falls back to the 2D SVG loader when WebGL is not available.",
+  "version": "2.3.0",
+  "description": "ByteStorm · Real-time 3D version of litha-coffee-loading: Litha Espresso machines and cups modelled in Blender (3 machines × 6 containers, including a Litha green machine and a Litha paper cup, separate reusable glTF models) fill up in WebGL (three.js). Falls back to the 2D SVG loader when WebGL is not available.",
   "type": "module",
   "module": "./dist/bytestorm-litha-coffee-loading-3d.js",
   "main": "./dist/bytestorm-litha-coffee-loading-3d.js",
@@ -65,7 +65,7 @@
   "peerDependencies": {
     "three": ">=0.160.0"
   },
-  "homepage": "https://xerele-mdk.github.io/bytestorm-litha-coffee-loading-3d/",
+  "homepage": "https://defi-sec2-bytestorm.nuit2026.com/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d.git"
