@@ -9,7 +9,8 @@ const defaultAssetsUrl = () => new URL(['..', 'assets', ''].join('/'), import.me
 export const MACHINES_3D = ['modern', 'silver', 'litha']
 
 // Styles that exist only in 3D, and the 2D drawing shown for them when 3D is not possible.
-const FALLBACK_2D = { machine: { litha: 'classic' }, cup: { paper: 'mug' } }
+// Both are then recoloured in Litha green and cream (see LITHA_2D_CSS and _decorate2D).
+const FALLBACK_2D = { machine: { litha: 'modern' }, cup: { paper: 'mug' } }
 const only3D = (opts) => {
   const swap = {}
   for (const key of ['machine', 'cup']) if (FALLBACK_2D[key][opts[key]]) swap[key] = FALLBACK_2D[key][opts[key]]
@@ -19,6 +20,38 @@ export const CUPS_3D = ['glass', 'ribbed', 'mug', 'cup', 'latte', 'paper']
 
 // Past this delay (very slow connection), the 2D machine is shown while the 3D keeps loading.
 const SLOW_MS = 5000
+
+// The 2D drawing of the green Litha machine and paper cup: the 2D "modern" machine and mug, same shapes as
+// the other 2D styles, recoloured like the 3D models (green body, cream panel and tray, green cup).
+const LITHA_GREEN = '#1a6635'
+const LITHA_GREEN_DARK = '#0f4120'
+const LITHA_CREAM = '#fef6ec'
+const LITHA_2D_CSS = `svg[data-litha2d] { --lcl-machine: ${LITHA_GREEN}; --lcl-machine-dark: ${LITHA_GREEN_DARK}; }
+svg[data-litha2d] rect[x='38'][y='23'][fill='var(--lcl-panel)'] { fill: ${LITHA_CREAM}; }
+svg[data-litha2d] rect[x='34'][y='219'] { fill: #efe4d2; }
+svg[data-litha2d] .lcl-litha-gauge-bg { fill: ${LITHA_CREAM}; }
+svg[data-paper2d] { --lcl-porcelain: ${LITHA_GREEN}; --lcl-porcelain-shade: ${LITHA_GREEN_DARK}; }`
+
+// Pressure gauge drawn over the two right-hand buttons of the 2D panel, like the one on the 3D model.
+const GAUGE_2D = (() => {
+  const cx = 147
+  const cy = 44
+  const ticks = Array.from({ length: 7 }, (_, i) => {
+    const a = ((-120 + i * 40) * Math.PI) / 180
+    const [x1, y1, x2, y2] = [cx + Math.sin(a) * 6.6, cy - Math.cos(a) * 6.6, cx + Math.sin(a) * 8.3, cy - Math.cos(a) * 8.3]
+    return `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"/>`
+  }).join('')
+  const needle = (35 * Math.PI) / 180
+  return `<g class="lcl-litha-gauge">
+    <rect class="lcl-litha-gauge-bg" x="135" y="28" width="24" height="31" rx="4"/>
+    <circle cx="${cx}" cy="${cy}" r="11" fill="var(--lcl-chrome)"/>
+    <circle cx="${cx}" cy="${cy}" r="9.4" fill="#fdfbf6" stroke="#000" stroke-opacity=".15" stroke-width=".5"/>
+    <path d="M${cx + 6.2} ${cy - 4.6} A7.7 7.7 0 0 1 ${cx + 7.6} ${cy + 1.4}" fill="none" stroke="${LITHA_GREEN}" stroke-width="1.6"/>
+    <g stroke="#2a2f2d" stroke-width=".8" stroke-linecap="round">${ticks}</g>
+    <line x1="${cx}" y1="${cy}" x2="${(cx + Math.sin(needle) * 7.4).toFixed(2)}" y2="${(cy - Math.cos(needle) * 7.4).toFixed(2)}" stroke="#141716" stroke-width="1.1" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="1.5" fill="var(--lcl-chrome)"/>
+  </g>`
+})()
 
 const BG_LIGHT = 'radial-gradient(circle at 50% 35%, #ffffff, #e2ddd4 75%)'
 const BG_DARK = 'radial-gradient(circle at 50% 35%, #3a3f40, #141718 75%)'
@@ -30,7 +63,8 @@ const EXTRA_CSS = `.lcl { --lcl-3d-bg: ${BG_LIGHT}; }
 .lcl-3d-wait { width: 100%; aspect-ratio: 4 / 5; border-radius: 14px; background: var(--lcl-3d-bg); }
 .lcl-3d { animation: lcl-3d-in .35s ease-out; }
 @keyframes lcl-3d-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .lcl-3d { animation: none; } }`
+@media (prefers-reduced-motion: reduce) { .lcl-3d { animation: none; } }
+${LITHA_2D_CSS}`
 
 /**
  * Same API and accessible modal as litha-coffee-loading, upgraded to a real-time 3D machine (WebGL).
@@ -109,6 +143,20 @@ export class CoffeeLoader3D extends CoffeeLoader {
 
   _render2D() {
     this._as2D(() => super._renderMachine())
+    this._decorate2D()
+  }
+
+  // Turns the 2D drawing of a 3D-only style into its Litha version (colours and gauge, see LITHA_2D_CSS).
+  _decorate2D() {
+    const svg = this._svg
+    if (!svg) return
+    const { machine, cup } = this._opts
+    if (machine !== 'litha' && cup !== 'paper') return
+    this._addStyle()
+    if (cup === 'paper') svg.setAttribute('data-paper2d', '')
+    if (machine !== 'litha') return
+    svg.setAttribute('data-litha2d', '')
+    svg.querySelector('.lcl-led')?.insertAdjacentHTML('afterend', GAUGE_2D)
   }
 
   _modelKey() {

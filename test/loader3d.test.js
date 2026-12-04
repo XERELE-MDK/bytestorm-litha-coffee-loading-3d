@@ -171,14 +171,21 @@ describe('CoffeeLoader3D without WebGL (jsdom)', () => {
     el.remove()
   })
 
-  it("machine: 'litha' falls back to the green 2D machine and keeps its choice", () => {
-    const l = make({ machine: 'litha', cup: 'mug' })
+  it("machine: 'litha' falls back to a green 2D machine with a gauge, keeping the cup and its choice", () => {
+    const l = make({ machine: 'litha', cup: 'paper' })
     l.start({ progress: 50 })
     expect(l.is3D).toBe(false)
-    expect(root(l).querySelector('.lcl-classic-brand')).not.toBeNull()
+    const svg = () => root(l).querySelector('svg.lcl-machine')
+    expect(svg().dataset.machine).toBe('modern')
+    expect(svg().dataset.cup).toBe('mug')
+    expect(svg().hasAttribute('data-litha2d')).toBe(true)
+    expect(svg().hasAttribute('data-paper2d')).toBe(true)
+    expect(svg().querySelectorAll('.lcl-litha-gauge')).toHaveLength(1)
     l.update({ drink: 'latte' })
     expect(l._opts.machine).toBe('litha')
-    expect(root(l).querySelector('.lcl-classic-brand')).not.toBeNull()
+    expect(svg().querySelectorAll('.lcl-litha-gauge')).toHaveLength(1)
+    l.update({ machine: 'silver' })
+    expect(svg().hasAttribute('data-litha2d')).toBe(false)
   })
 
   it("cup: 'paper' falls back to the 2D mug and keeps its choice", () => {
