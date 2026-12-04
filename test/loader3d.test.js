@@ -121,4 +121,32 @@ describe('CoffeeLoader3D without WebGL (jsdom)', () => {
     await new Promise((r) => setTimeout(r, 30))
     expect(document.querySelector('[data-litha-coffee-loading]')).toBeNull()
   })
+
+  it('inherits the Litha messages and the time-left estimate', () => {
+    const l = make({ messages: 'litha', locale: 'en' })
+    l.start({ progress: 0 })
+    expect(root(l).querySelector('.lcl-message').textContent).toMatch(/Litha/)
+    expect(l.timeLeft).toBeNull()
+  })
+
+  it('watchFetch() uses a 3D loader for slow requests, then restores fetch', async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+    const original = (url) => wait(url === '/slow' ? 60 : 1).then(() => new Response('ok'))
+    const before = globalThis.fetch
+    globalThis.fetch = original
+    try {
+      const unwatch = CoffeeLoader3D.watchFetch({ delay: 20, closeDelay: 5, locale: 'en' })
+      await fetch('/fast')
+      expect(document.querySelector('[data-litha-coffee-loading]')).toBeNull()
+      const slow = fetch('/slow')
+      await wait(35)
+      expect(root().querySelector('dialog').dataset.state).toBe('loading')
+      await slow
+      expect(root().querySelector('dialog').dataset.state).toBe('ready')
+      unwatch()
+      expect(globalThis.fetch).toBe(original)
+    } finally {
+      globalThis.fetch = before
+    }
+  })
 })

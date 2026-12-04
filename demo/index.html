@@ -16,11 +16,42 @@
         <h1>bytestorm-litha-coffee-loading-3d</h1>
         <p class="lead">La machine Litha en 3D temps réel : modélisée dans Blender, animée dans le navigateur avec three.js. Même API et même fenêtre accessible que la version 2D.</p>
         <pre class="install"><code>npm install bytestorm-litha-coffee-loading-3d</code></pre>
+        <p class="hero-links"><a href="#jury-title">Vérifier le défi en 1 minute</a> · <a href="https://xerele-mdk.github.io/litha-coffee-loading/">Version 2D</a> · <a href="https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/GUIDE.fr.md">Mode d'emploi</a></p>
       </div>
       <img class="hero-img" src="./hero.webp" width="600" height="750" alt="Rendu 3D d'une machine à café anthracite « Litha Espresso » versant deux filets de café dans un verre double paroi ; l'écran vert affiche 58 %." />
     </header>
 
     <main id="main">
+      <section class="card jury" aria-labelledby="jury-title">
+        <h2 id="jury-title">Pour le jury : chaque exigence, en un clic</h2>
+        <p>Chaque bouton lance la preuve en direct, en 3D temps réel, avec des messages sur Litha Espresso. Le <a href="https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/CHALLENGE.fr.md">dossier du défi</a> détaille tout.</p>
+        <table>
+          <thead><tr><th scope="col">Exigence de l'énoncé</th><th scope="col">Preuve</th></tr></thead>
+          <tbody>
+            <tr><td>Fenêtre modale, machine aux couleurs Litha qui remplit un verre</td><td><button type="button" data-jury="colors">Machine 3D</button> <button type="button" data-jury="green" class="ghost">Machine toute verte (2D)</button></td></tr>
+            <tr><td>Écoulement du café animé</td><td><button type="button" data-jury="pour">Voir le café couler</button></td></tr>
+            <tr><td>Démarrer et arrêter depuis JavaScript</td><td><button type="button" data-jury="startstop"><code>start()</code> puis <code>stop()</code></button></td></tr>
+            <tr><td>Chargement indéterminé</td><td><button type="button" data-jury="indeterminate">Indéterminé</button></td></tr>
+            <tr><td>Vraie progression de 0 à 100 %, avec temps restant</td><td><button type="button" data-jury="progress">0 → 100 %</button></td></tr>
+            <tr><td>Composant JavaScript réutilisable, sans framework</td><td>Même API que la 2D, aucun framework ; three.js est chargé seulement à la première ouverture</td></tr>
+            <tr><td>Paquet npm publié</td><td><a href="https://www.npmjs.com/package/bytestorm-litha-coffee-loading-3d">npmjs.com/package/bytestorm-litha-coffee-loading-3d</a></td></tr>
+            <tr><td>Documentation : installer, utiliser, personnaliser</td><td><a href="https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d#readme">README</a> · <a href="https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/GUIDE.fr.md">mode d'emploi</a> (FR et EN)</td></tr>
+            <tr><td>Page de démonstration en ligne</td><td>Vous y êtes.</td></tr>
+            <tr><td>Responsive, accessible, <code>prefers-reduced-motion</code></td><td><button type="button" data-jury="reduced">Animations réduites</button> Réduisez aussi la fenêtre.</td></tr>
+          </tbody>
+        </table>
+        <h3>Pour aller plus loin</h3>
+        <div class="actions">
+          <button type="button" data-jury="styles" class="ghost">2 machines × 5 récipients en 3D</button>
+          <button type="button" data-jury="drinks" class="ghost">4 boissons</button>
+          <button type="button" data-jury="fallback" class="ghost">Repli 2D sans WebGL</button>
+          <button type="button" data-jury="watch" class="ghost">Requêtes lentes : <code>watchFetch()</code></button>
+          <button type="button" data-jury="fail" class="ghost">Erreur : le café déborde</button>
+          <a class="button ghost" href="https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d#reusing-the-models-on-their-own">Modèles Blender réutilisables</a>
+        </div>
+        <p class="log" id="jury-log" role="status" aria-live="polite"></p>
+      </section>
+
       <section class="card" aria-labelledby="try">
         <h2 id="try">Essayer</h2>
         <form id="options" class="options">
@@ -48,6 +79,9 @@
               <option value="latte">Latte</option>
             </select>
           </label>
+          <label>Messages
+            <select name="messages"><option value="fun">Drôles (défaut)</option><option value="litha">Faits sur Litha Espresso</option></select>
+          </label>
           <label>Langue
             <select name="locale"><option value="fr">Français</option><option value="en">English</option></select>
           </label>
@@ -68,8 +102,11 @@
 
 const loader = new CoffeeLoader3D({ drink: 'cappuccino' })
 loader.start()
-loader.setProgress(42)
-await loader.done()</code></pre>
+loader.setProgress(42)   // vraie progression (affiche le temps restant)
+await loader.done()
+
+// ou une seule ligne pour toutes les requêtes lentes
+CoffeeLoader3D.watchFetch({ delay: 400, messages: 'litha' })</code></pre>
         <p>Sans WebGL, ou si le modèle ne se charge pas, la version 2D (SVG, environ 17 Ko) prend le relais automatiquement.</p>
       </section>
     </main>

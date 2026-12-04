@@ -16,6 +16,10 @@ export declare class CoffeeLoader3D extends CoffeeLoader {
   /** true while the 3D scene is in use; false when it fell back to 2D. */
   readonly is3D: boolean
   static wrap<T>(task: Promise<T> | ((loader: CoffeeLoader3D) => Promise<T>), options?: CoffeeLoader3DOptions): Promise<T>
+  /** One shared 3D loader for every fetch() slower than `delay` ms (default 400). Returns a function that stops watching. */
+  static watchFetch(
+    options?: CoffeeLoader3DOptions & { delay?: number; filter?: (url: string, init?: RequestInit) => boolean },
+  ): () => void
 }
 
 export declare function webglSupported(): boolean

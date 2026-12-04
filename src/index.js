@@ -142,6 +142,36 @@ CoffeeLoader3D.wrap = function wrap(task, options) {
   return loader.track(typeof task === 'function' ? task(loader) : task)
 }
 
+/**
+ * Like CoffeeLoader.watchFetch(), with the 3D loader: one shared loader for every fetch() slower than
+ * `delay` ms (default 400), closed when they have all finished. Returns a function that stops watching.
+ */
+CoffeeLoader3D.watchFetch = function watchFetch({ delay = 400, filter, ...options } = {}) {
+  if (typeof globalThis.fetch !== 'function') return () => {}
+  const original = globalThis.fetch
+  const loader = new CoffeeLoader3D(options)
+  let pending = 0
+  let timer = null
+  const settle = () => {
+    if (--pending > 0) return
+    clearTimeout(timer)
+    timer = null
+    if (loader.state === 'loading') loader.done()
+  }
+  const watched = function (input, init) {
+    const url = typeof input === 'string' ? input : input?.url ?? String(input)
+    if (filter && !filter(url, init)) return original.call(this, input, init)
+    if (++pending === 1 && loader.state !== 'loading') timer ??= setTimeout(() => pending > 0 && loader.start(), delay)
+    return original.call(this, input, init).finally(settle)
+  }
+  globalThis.fetch = watched
+  return () => {
+    if (globalThis.fetch === watched) globalThis.fetch = original
+    clearTimeout(timer)
+    loader.destroy()
+  }
+}
+
 export { webglSupported } from './webgl.js'
 export { CoffeeLoader } from 'litha-coffee-loading'
 export default CoffeeLoader3D
