@@ -9,10 +9,20 @@ const defaultAssetsUrl = () => new URL(['..', 'assets', ''].join('/'), import.me
 export const MACHINES_3D = ['modern', 'silver']
 export const CUPS_3D = ['glass', 'ribbed', 'mug', 'cup', 'latte']
 
-const EXTRA_CSS = `.lcl[data-scene='machine-3d'] { width: min(92vw, 380px); }
-.lcl[data-scene='machine-3d'] .lcl-visual { margin: 2px 0 6px; animation: lcl-3d-in .5s ease-out; }
+// Past this delay (very slow connection), the 2D machine is shown while the 3D keeps loading.
+const SLOW_MS = 5000
+
+const BG_LIGHT = 'radial-gradient(circle at 50% 35%, #ffffff, #e2ddd4 75%)'
+const BG_DARK = 'radial-gradient(circle at 50% 35%, #3a3f40, #141718 75%)'
+const EXTRA_CSS = `.lcl { --lcl-3d-bg: ${BG_LIGHT}; }
+.lcl[data-scheme='dark'] { --lcl-3d-bg: ${BG_DARK}; }
+@media (prefers-color-scheme: dark) { .lcl:not([data-scheme='light']) { --lcl-3d-bg: ${BG_DARK}; } }
+.lcl[data-scene='machine-3d'] { width: min(92vw, 380px); }
+.lcl[data-scene='machine-3d'] .lcl-visual { margin: 2px 0 6px; }
+.lcl-3d-wait { width: 100%; aspect-ratio: 4 / 5; border-radius: 14px; background: var(--lcl-3d-bg); }
+.lcl-3d { animation: lcl-3d-in .35s ease-out; }
 @keyframes lcl-3d-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .lcl[data-scene='machine-3d'] .lcl-visual { animation: none; } }`
+@media (prefers-reduced-motion: reduce) { .lcl-3d { animation: none; } }`
 
 /**
  * Same API and accessible modal as litha-coffee-loading, upgraded to a real-time 3D machine (WebGL).
@@ -29,6 +39,22 @@ export class CoffeeLoader3D extends CoffeeLoader {
     this._assetsUrl = base.endsWith('/') ? base : `${base}/`
     this._render3d = render3d !== false
     this._fallback = false
+  }
+
+  /**
+   * Downloads three.js and the models ahead of time (e.g. on page load), so the first loader opens
+   * straight in 3D. Resolves to false when 3D is not possible here.
+   */
+  static async preload({ machine = 'modern', cup = 'glass', assetsUrl } = {}) {
+    if (!MACHINES_3D.includes(machine) || !CUPS_3D.includes(cup) || !webglSupported()) return false
+    const base = String(assetsUrl ?? defaultAssetsUrl()).replace(/\/?$/, '/')
+    try {
+      const { loadModel } = await import('./scene3d.js')
+      await Promise.all([loadModel(`${base}machines/${machine}.glb`), loadModel(`${base}cups/${cup}.glb`)])
+      return true
+    } catch {
+      return false
+    }
   }
 
   /** true once the 3D scene is shown. */
@@ -49,6 +75,7 @@ export class CoffeeLoader3D extends CoffeeLoader {
 
   destroy() {
     this._teardown3D()
+    clearTimeout(this._slowTimer)
     super.destroy()
   }
 
@@ -69,8 +96,37 @@ export class CoffeeLoader3D extends CoffeeLoader {
       return
     }
     this._teardown3D()
-    super._renderMachine() // instant 2D, then upgrade
-    if (this._wants3D() && !this._pending3D) this._upgradeTo3D()
+    if (!this._wants3D()) {
+      super._renderMachine()
+      return
+    }
+    if (this._showing2D) {
+      // Slow connection: keep the 2D machine until the 3D models arrive.
+      super._renderMachine()
+      if (!this._pending3D) this._upgradeTo3D()
+      return
+    }
+    // 3D on its way: a placeholder of the same size, so the 2D machine never flashes and the modal keeps its size.
+    this._addStyle()
+    const visual = this._root.querySelector('.lcl-visual')
+    visual.innerHTML = '<div class="lcl-3d-wait" aria-hidden="true"></div>'
+    this._dialog.dataset.scene = 'machine-3d'
+    this._svg = null
+    if (!this._pending3D) this._upgradeTo3D()
+    clearTimeout(this._slowTimer)
+    this._slowTimer = setTimeout(() => {
+      if (this._three || !this._root) return
+      this._showing2D = true
+      super._renderMachine()
+    }, SLOW_MS)
+  }
+
+  _addStyle() {
+    if (this._root.querySelector('style[data-3d]')) return
+    const style = document.createElement('style')
+    style.setAttribute('data-3d', '')
+    style.textContent = EXTRA_CSS
+    this._root.appendChild(style)
   }
 
   _drawLevel() {
@@ -98,12 +154,9 @@ export class CoffeeLoader3D extends CoffeeLoader {
         if (this._root && this._wants3D()) queueMicrotask(() => this._upgradeTo3D()) // the style changed while loading
         return
       }
-      if (!this._root.querySelector('style[data-3d]')) {
-        const style = document.createElement('style')
-        style.setAttribute('data-3d', '')
-        style.textContent = EXTRA_CSS
-        this._root.appendChild(style)
-      }
+      this._addStyle()
+      clearTimeout(this._slowTimer)
+      this._showing2D = false
       const visual = this._root.querySelector('.lcl-visual')
       visual.textContent = ''
       visual.appendChild(three.canvas)
@@ -114,6 +167,8 @@ export class CoffeeLoader3D extends CoffeeLoader {
     } catch (err) {
       three?.dispose()
       this._fallback = true
+      clearTimeout(this._slowTimer)
+      if (this._root) super._renderMachine() // replace the placeholder with the 2D machine
       console.warn('[bytestorm-litha-coffee-loading-3d] 3D unavailable, staying in 2D.', err)
     } finally {
       this._pending3D = false
@@ -173,5 +228,6 @@ CoffeeLoader3D.watchFetch = function watchFetch({ delay = 400, filter, ...option
 }
 
 export { webglSupported } from './webgl.js'
+export { defineCoffeeLoader3DElement } from './element.js'
 export { CoffeeLoader } from 'litha-coffee-loading'
 export default CoffeeLoader3D

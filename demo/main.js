@@ -5,6 +5,24 @@ const log = document.getElementById('log')
 const say = (t) => (log.textContent = t)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// ---------------------------------------------------------------- page theme (auto / light / dark)
+const pageScheme = () => {
+  const t = document.documentElement.dataset.theme
+  return t === 'light' || t === 'dark' ? t : 'auto'
+}
+const themeButtons = document.querySelectorAll('[data-theme-choice]')
+const showTheme = () => themeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === (document.documentElement.dataset.theme || 'auto'))))
+themeButtons.forEach((b) =>
+  b.addEventListener('click', () => {
+    document.documentElement.dataset.theme = b.dataset.themeChoice
+    localStorage.setItem('lcl-demo-theme', b.dataset.themeChoice)
+    showTheme()
+    loader.update({ colorScheme: pageScheme() })
+    jury?.update({ colorScheme: pageScheme() })
+  }),
+)
+showTheme()
+
 const options = () => {
   const d = new FormData(form)
   return {
@@ -15,6 +33,7 @@ const options = () => {
     locale: d.get('locale'),
     messages: d.get('messages') === 'litha' ? 'litha' : undefined,
     reducedMotion: d.has('reducedMotion') ? true : 'auto',
+    colorScheme: pageScheme(),
     render3d: !d.has('force2d'),
   }
 }
@@ -67,7 +86,7 @@ let jury = null
 // A new loader per proof, so every option (including the 2D fallback) applies cleanly.
 const fresh = (opts = {}) => {
   jury?.destroy()
-  jury = new CoffeeLoader3D({ ...litha, ...opts })
+  jury = new CoffeeLoader3D({ ...litha, colorScheme: pageScheme(), ...opts })
   return jury
 }
 const fill = async (l, step = 2, delay = 120) => {
@@ -85,11 +104,6 @@ const juryDemos = {
     const l = fresh({ drink: 'lungo' })
     jurySay('Vert Litha sur l’écran, la LED et les badges, messages tirés du site de Litha Espresso.')
     await fill(l, 2, 130)
-  },
-  async green() {
-    const l = fresh({ machine: 'classic', drink: 'lungo' })
-    jurySay('La machine toute verte aux couleurs Litha existe en 2D : le chargeur 3D l’affiche automatiquement.')
-    await fill(l, 3, 120)
   },
   async pour() {
     const l = fresh({ machine: 'silver', cup: 'glass', drink: 'cappuccino' })
@@ -183,3 +197,7 @@ document.querySelectorAll('[data-jury]').forEach((b) =>
     juryDemos[b.dataset.jury]().catch((err) => jurySay(`Erreur : ${err.message}`))
   }),
 )
+
+// Warm the model cache while the visitor reads the page: the first loader then opens straight in 3D.
+const warm = () => CoffeeLoader3D.preload({ assetsUrl: new URL(import.meta.env.BASE_URL, location.href).href, machine: 'silver', cup: 'mug' })
+;(window.requestIdleCallback ?? ((cb) => setTimeout(cb, 300)))(warm)

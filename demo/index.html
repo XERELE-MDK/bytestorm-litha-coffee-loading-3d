@@ -5,18 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Démo de bytestorm-litha-coffee-loading-3d : une machine à café Litha Espresso modélisée dans Blender remplit un verre en 3D temps réel (WebGL)." />
     <meta name="theme-color" content="#141718" />
+    <script>
+      // Applied before the page paints, so a light page never flashes dark (or the opposite).
+      document.documentElement.dataset.theme = localStorage.getItem('lcl-demo-theme') || 'auto'
+    </script>
     <title>bytestorm-litha-coffee-loading-3d · Démo</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <a class="skip" href="#main">Aller au contenu</a>
+    <div class="theme-switch" role="group" aria-label="Thème de la page">
+      <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
+      <button type="button" data-theme-choice="light" aria-pressed="false">Clair</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Sombre</button>
+    </div>
     <header class="hero">
       <div class="hero-text">
         <p class="eyebrow">Nuit de l'Info 2026 · Défi Litha Espresso Chartres</p>
         <h1>bytestorm-litha-coffee-loading-3d</h1>
-        <p class="lead">La machine Litha en 3D temps réel : modélisée dans Blender, animée dans le navigateur avec three.js. Même API et même fenêtre accessible que la version 2D.</p>
+        <p class="lead">La machine Litha en 3D temps réel : modélisée dans Blender, animée dans le navigateur avec three.js. Une fenêtre de chargement accessible, publiée sur npm, utilisable dans n'importe quel site ou framework.</p>
         <pre class="install"><code>npm install bytestorm-litha-coffee-loading-3d</code></pre>
-        <p class="hero-links"><a href="#jury-title">Vérifier le défi en 1 minute</a> · <a href="https://xerele-mdk.github.io/litha-coffee-loading/">Version 2D</a> · <a href="https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/GUIDE.fr.md">Mode d'emploi</a></p>
+        <p class="hero-links"><a href="#jury-title">Vérifier le défi en 1 minute</a> · <a href="https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d/blob/main/docs/GUIDE.fr.md">Mode d'emploi</a> · <a href="https://www.npmjs.com/package/bytestorm-litha-coffee-loading-3d">npm</a> · <a href="https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d">GitHub</a></p>
       </div>
       <img class="hero-img" src="./hero.webp" width="600" height="750" alt="Rendu 3D d'une machine à café anthracite « Litha Espresso » versant deux filets de café dans un verre double paroi ; l'écran vert affiche 58 %." />
     </header>
@@ -24,18 +33,18 @@
     <main id="main">
       <section class="card jury" aria-labelledby="jury-title">
         <h2 id="jury-title">Pour le jury : chaque exigence, en un clic</h2>
-        <p>Chaque bouton lance la preuve en direct, en 3D temps réel, avec des messages sur Litha Espresso. Le <a href="https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/CHALLENGE.fr.md">dossier du défi</a> détaille tout.</p>
+        <p>Chaque bouton lance la preuve en direct, en 3D temps réel, avec des messages sur Litha Espresso. Le <a href="https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d/blob/main/docs/CHALLENGE.fr.md">dossier du défi</a> détaille tout.</p>
         <table>
           <thead><tr><th scope="col">Exigence de l'énoncé</th><th scope="col">Preuve</th></tr></thead>
           <tbody>
-            <tr><td>Fenêtre modale, machine aux couleurs Litha qui remplit un verre</td><td><button type="button" data-jury="colors">Machine 3D</button> <button type="button" data-jury="green" class="ghost">Machine toute verte (2D)</button></td></tr>
+            <tr><td>Fenêtre modale, machine aux couleurs Litha qui remplit un verre</td><td><button type="button" data-jury="colors">Voir la machine Litha</button></td></tr>
             <tr><td>Écoulement du café animé</td><td><button type="button" data-jury="pour">Voir le café couler</button></td></tr>
             <tr><td>Démarrer et arrêter depuis JavaScript</td><td><button type="button" data-jury="startstop"><code>start()</code> puis <code>stop()</code></button></td></tr>
             <tr><td>Chargement indéterminé</td><td><button type="button" data-jury="indeterminate">Indéterminé</button></td></tr>
             <tr><td>Vraie progression de 0 à 100 %, avec temps restant</td><td><button type="button" data-jury="progress">0 → 100 %</button></td></tr>
-            <tr><td>Composant JavaScript réutilisable, sans framework</td><td>Même API que la 2D, aucun framework ; three.js est chargé seulement à la première ouverture</td></tr>
+            <tr><td>Composant JavaScript réutilisable, sans framework</td><td>Classe JavaScript et composant web <code>&lt;litha-coffee-loading-3d&gt;</code>, aucun framework ; three.js est chargé seulement à la première ouverture</td></tr>
             <tr><td>Paquet npm publié</td><td><a href="https://www.npmjs.com/package/bytestorm-litha-coffee-loading-3d">npmjs.com/package/bytestorm-litha-coffee-loading-3d</a></td></tr>
-            <tr><td>Documentation : installer, utiliser, personnaliser</td><td><a href="https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d#readme">README</a> · <a href="https://github.com/XERELE-MDK/litha-coffee-loading/blob/main/docs/GUIDE.fr.md">mode d'emploi</a> (FR et EN)</td></tr>
+            <tr><td>Documentation : installer, utiliser, personnaliser</td><td><a href="https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d/blob/main/README.fr.md">README</a> · <a href="https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d/blob/main/docs/GUIDE.fr.md">mode d'emploi</a> (FR et EN)</td></tr>
             <tr><td>Page de démonstration en ligne</td><td>Vous y êtes.</td></tr>
             <tr><td>Responsive, accessible, <code>prefers-reduced-motion</code></td><td><button type="button" data-jury="reduced">Animations réduites</button> Réduisez aussi la fenêtre.</td></tr>
           </tbody>
@@ -44,7 +53,7 @@
         <div class="actions">
           <button type="button" data-jury="styles" class="ghost">2 machines × 5 récipients en 3D</button>
           <button type="button" data-jury="drinks" class="ghost">4 boissons</button>
-          <button type="button" data-jury="fallback" class="ghost">Repli 2D sans WebGL</button>
+          <button type="button" data-jury="fallback" class="ghost">Sans WebGL : repli en 2D</button>
           <button type="button" data-jury="watch" class="ghost">Requêtes lentes : <code>watchFetch()</code></button>
           <button type="button" data-jury="fail" class="ghost">Erreur : le café déborde</button>
           <a class="button ghost" href="https://github.com/XERELE-MDK/bytestorm-litha-coffee-loading-3d#reusing-the-models-on-their-own">Modèles Blender réutilisables</a>
@@ -59,7 +68,6 @@
             <select name="machine">
               <option value="silver">Argentée (3D)</option>
               <option value="modern">Moderne anthracite (3D)</option>
-              <option value="classic">Classique verte (2D uniquement)</option>
             </select>
           </label>
           <label>Récipient
@@ -107,10 +115,18 @@ await loader.done()
 
 // ou une seule ligne pour toutes les requêtes lentes
 CoffeeLoader3D.watchFetch({ delay: 400, messages: 'litha' })</code></pre>
-        <p>Sans WebGL, ou si le modèle ne se charge pas, la version 2D (SVG, environ 17 Ko) prend le relais automatiquement.</p>
+        <p>Dans React, Vue, Angular, Svelte ou en HTML pur, avec le composant web :</p>
+        <pre><code>import { defineCoffeeLoader3DElement } from 'bytestorm-litha-coffee-loading-3d'
+defineCoffeeLoader3DElement()
+
+&lt;litha-coffee-loading-3d open machine="silver" cup="mug" progress="40"&gt;&lt;/litha-coffee-loading-3d&gt;</code></pre>
+        <p>Sans WebGL, ou si un modèle ne se charge pas, la même machine et la même tasse sont dessinées en 2D, avec la même API.</p>
       </section>
     </main>
-    <footer><p>Modèle 3D créé dans Blender pour la Nuit de l'Info 2026. Licence MIT.</p></footer>
+    <footer>
+      <p>Équipe ByteStorm · modèles 3D créés dans Blender pour la Nuit de l'Info 2026 · Licence MIT.</p>
+      <p class="small">Besoin de plus léger, sans 3D ? Le dessin 2D qui sert de repli existe aussi seul : <a href="https://xerele-mdk.github.io/litha-coffee-loading/">litha-coffee-loading</a>.</p>
+    </footer>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
-// Real-time scene: the machine and glass come from the Blender model (assets/litha-machine.glb);
-// the drink, the streams, the steam, the drops and the spill are drawn here so they can move.
+// Real-time scene: the machine and the cup come from the Blender models (assets/machines/*.glb and
+// assets/cups/*.glb); the drink, the streams, the steam, the drops and the spill are drawn here so they can move.
 
 export const DRINK_LAYERS = {
   espresso: [{ color: 'coffee', share: 0.82 }, { color: 'crema', share: 0.18, float: true }],
@@ -12,6 +12,7 @@ export const DRINK_LAYERS = {
   latte: [{ color: 'milk', share: 0.5 }, { color: 'coffee', share: 0.3 }, { color: 'foam', share: 0.2 }],
 }
 
+const ORIGIN = new THREE.Vector3()
 const COLORS = { coffee: 0x2a140a, crema: 0xb8783d, milk: 0xefe4d4, foam: 0xfffaf2, stream: 0xb8783d }
 
 /** Same rule as the 2D loader: layers fill bottom to top, the crema floats on top. */
@@ -59,6 +60,20 @@ function stripesTexture() {
   return t
 }
 
+// Parsed models, shared by every scene of the page: a loader opened again (or another loader with the
+// same machine or cup) gets a clone at once instead of downloading and parsing the file again.
+const modelCache = new Map()
+export function loadModel(url) {
+  if (!modelCache.has(url)) {
+    const promise = new GLTFLoader().loadAsync(url).catch((err) => {
+      modelCache.delete(url) // let a later loader try again
+      throw err
+    })
+    modelCache.set(url, promise)
+  }
+  return modelCache.get(url).then((gltf) => gltf.scene.clone(true))
+}
+
 /**
  * Creates the 3D scene inside `container`. Returns a controller; `ready` rejects if the model can't load.
  * Options: machineUrl, cupUrl (glTF models), drink, reducedMotion (() => boolean).
@@ -67,7 +82,7 @@ export function createScene(container, { machineUrl, cupUrl, drink = 'espresso',
   const canvas = document.createElement('canvas')
   canvas.className = 'lcl-3d'
   canvas.setAttribute('aria-hidden', 'true')
-  canvas.style.cssText = 'display:block;width:100%;aspect-ratio:4/5;border-radius:14px;background:radial-gradient(circle at 50% 35%,#3a3f40,#141718 75%)'
+  canvas.style.cssText = 'display:block;width:100%;aspect-ratio:4/5;border-radius:14px;background:var(--lcl-3d-bg)'
   container.appendChild(canvas)
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
@@ -126,6 +141,12 @@ export function createScene(container, { machineUrl, cupUrl, drink = 'espresso',
   function drawScreen() {
     if (!screen) return
     const { ctx, texture } = screen
+    const text = state.phase === 'ready' ? '✓' : state.phase === 'error' ? '!' : state.progress == null ? '☕' : `${Math.round(state.progress)} %`
+    const bar = Math.round(Math.min(1, state.shownLevel) * 200)
+    // Redraw and re-upload the texture only when what the screen shows changes.
+    const key = `${text}|${bar}`
+    if (screen.key === key) return
+    screen.key = key
     const w = ctx.canvas.width
     const h = ctx.canvas.height
     ctx.fillStyle = '#04140a'
@@ -133,12 +154,11 @@ export function createScene(container, { machineUrl, cupUrl, drink = 'espresso',
     ctx.fillStyle = '#9ff0bf'
     ctx.textAlign = 'center'
     ctx.font = `700 ${Math.round(h * 0.38)}px system-ui, sans-serif`
-    const text = state.phase === 'ready' ? '✓' : state.phase === 'error' ? '!' : state.progress == null ? '☕' : `${Math.round(state.progress)} %`
     ctx.fillText(text, w / 2, h * 0.55)
     ctx.fillStyle = 'rgba(255,255,255,0.15)'
     ctx.fillRect(w * 0.15, h * 0.74, w * 0.7, h * 0.07)
     ctx.fillStyle = '#7fd6a2'
-    ctx.fillRect(w * 0.15, h * 0.74, w * 0.7 * Math.min(1, state.shownLevel), h * 0.07)
+    ctx.fillRect(w * 0.15, h * 0.74, w * 0.7 * (bar / 200), h * 0.07)
     texture.needsUpdate = true
   }
 
@@ -147,11 +167,13 @@ export function createScene(container, { machineUrl, cupUrl, drink = 'espresso',
     root.traverse((o) => {
       if (o.name.startsWith('Anchor')) anchors[o.name] = o
       if (!o.isMesh) return
+      o.userData.shared = true // geometry and material belong to the model cache: never disposed here
       o.castShadow = true
       o.receiveShadow = true
       const name = o.material?.name ?? ''
       if (name === 'Glass') {
         o.material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.2, depthWrite: false })
+        o.userData.ownMaterial = true
         o.castShadow = false
         o.renderOrder = 2
       }
@@ -160,15 +182,14 @@ export function createScene(container, { machineUrl, cupUrl, drink = 'espresso',
     scene.add(root)
   }
 
-  const loader = new GLTFLoader()
-  const ready = Promise.all([loader.loadAsync(machineUrl), loader.loadAsync(cupUrl)]).then(([machineGltf, cupGltf]) => {
-    prepare(machineGltf.scene)
-    machineGltf.scene.updateMatrixWorld(true)
+  const ready = Promise.all([loadModel(machineUrl), loadModel(cupUrl)]).then(([machine, cup]) => {
+    prepare(machine)
+    machine.updateMatrixWorld(true)
     // The cup stands on the machine's grate, under the nozzles.
     const cupAnchor = anchors.AnchorCup
-    if (cupAnchor) cupGltf.scene.position.copy(cupAnchor.getWorldPosition(new THREE.Vector3()))
-    prepare(cupGltf.scene)
-    cupGltf.scene.updateMatrixWorld(true)
+    if (cupAnchor) cup.position.copy(cupAnchor.getWorldPosition(new THREE.Vector3()))
+    prepare(cup)
+    cup.updateMatrixWorld(true)
 
     const sa = anchors.AnchorScreen
     if (sa) {
@@ -237,7 +258,8 @@ export function createScene(container, { machineUrl, cupUrl, drink = 'espresso',
       const h = heights[i]
       l.mesh.visible = h > 0.0003
       if (l.mesh.visible) {
-        const key = `${z.toFixed(4)}:${h.toFixed(4)}`
+        // Rebuilt only when it changes by a quarter of a millimetre, not on every frame of the animation.
+        const key = `${Math.round(z / 0.00025)}:${Math.round(h / 0.00025)}`
         if (l.mesh.userData.key !== key) {
           l.mesh.geometry.dispose()
           l.mesh.geometry = new THREE.CylinderGeometry(radiusAt(z + h), radiusAt(z), h, 40)
@@ -284,7 +306,7 @@ export function createScene(container, { machineUrl, cupUrl, drink = 'espresso',
     groups.steam.children.forEach((sp, i) => {
       const seed = sp.userData.seed
       const life = reduced ? 0.45 + 0.4 * seed : (state.time * 0.35 + seed) % 1
-      const base = state.liquid?.base ?? new THREE.Vector3()
+      const base = state.liquid?.base ?? ORIGIN
       const rise = 0.015 + life * 0.09
       sp.position.set(base.x + Math.sin(seed * 20 + life * 6) * 0.012 * (0.5 + life), surface + rise, base.z + Math.cos(seed * 13) * 0.008)
       const size = 0.018 + life * 0.045
@@ -352,16 +374,20 @@ export function createScene(container, { machineUrl, cupUrl, drink = 'espresso',
       this.pause()
       ro?.disconnect()
       scene.traverse((o) => {
-        o.geometry?.dispose()
+        if (!o.userData.shared) o.geometry?.dispose()
+        if (o.userData.shared && !o.userData.ownMaterial) return
         const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []
         mats.forEach((m) => {
           m.map?.dispose()
           m.dispose()
         })
       })
+      dot.dispose()
+      stripes.dispose()
       envTexture.dispose()
       pmrem.dispose()
       renderer.dispose()
+      renderer.forceContextLoss() // browsers allow only a few live WebGL contexts per page
       canvas.remove()
     },
   }

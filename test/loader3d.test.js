@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { CoffeeLoader3D, CUPS_3D, MACHINES_3D, webglSupported } from '../src/index.js'
+import { CoffeeLoader3D, CUPS_3D, defineCoffeeLoader3DElement, MACHINES_3D, webglSupported } from '../src/index.js'
 import { DRINK_LAYERS, layerHeights } from '../src/scene3d.js'
 
 const loaders = []
@@ -148,5 +148,26 @@ describe('CoffeeLoader3D without WebGL (jsdom)', () => {
     } finally {
       globalThis.fetch = before
     }
+  })
+
+  it('<litha-coffee-loading-3d> opens from attributes and reports progress', () => {
+    defineCoffeeLoader3DElement()
+    const el = document.createElement('litha-coffee-loading-3d')
+    el.setAttribute('machine', 'silver')
+    el.setAttribute('cup', 'mug')
+    el.setAttribute('messages', 'litha')
+    el.setAttribute('locale', 'en')
+    document.body.appendChild(el)
+    const seen = []
+    el.addEventListener('coffee-progress', (e) => seen.push(e.detail))
+    el.setAttribute('open', '')
+    el.setAttribute('progress', '40')
+    const shadow = el.querySelector('[data-litha-coffee-loading]').shadowRoot
+    expect(shadow.querySelector('dialog').dataset.state).toBe('loading')
+    expect(shadow.querySelector('.lcl-message').textContent).toMatch(/Litha/)
+    expect(seen).toContain(40)
+    el.removeAttribute('open')
+    expect(shadow.querySelector('dialog').dataset.state).toBe('idle')
+    el.remove()
   })
 })
