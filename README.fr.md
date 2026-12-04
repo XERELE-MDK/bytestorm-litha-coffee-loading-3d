@@ -97,7 +97,7 @@ Pour assembler une machine et une tasse : placez la racine de la tasse à la pos
 | three.js (partagé avec votre application si vous l'utilisez déjà) | environ 170 Ko gzip | à la première ouverture d'un chargeur |
 | une machine + une tasse | 220-230 Ko + 20-135 Ko | à la première ouverture d'un chargeur |
 
-Pour un chargeur léger, utilisez le paquet 2D (environ 16 Ko gzip, sans dépendance).
+Pour un chargeur léger, utilisez le paquet 2D (environ 17 Ko gzip, sans dépendance).
 
 ## Les scripts Blender
 

@@ -97,7 +97,7 @@ To assemble a machine and a cup: place the cup's root at the machine's `AnchorCu
 | three.js (shared with your app if you already use it) | about 170 KB gzip | first time a loader opens |
 | one machine + one cup | 220-230 KB + 20-135 KB | first time a loader opens |
 
-If you only need a light loader, use the 2D package (about 16 KB gzip, no dependency).
+If you only need a light loader, use the 2D package (about 17 KB gzip, no dependency).
 
 ## The Blender scripts
 
